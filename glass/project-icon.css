@@ -1,0 +1,62 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./project-icon.tsx";
+@source "./components/liquid-glass/glass-card.tsx";
+@source "./components/liquid-glass/glass-layer.tsx";
+@custom-variant dark (&:where(.dark, .dark *));
+
+.project-art {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  /* 收住卡片自带的外投影，保留图标内部的折射。 */
+  overflow: clip;
+  border-radius: 28%;
+}
+/* 首帧沿用同样的淡色内缘，避免玻璃就绪前闪出亮框。 */
+.project-lens {
+  border-color: rgb(165 185 214 / 15%);
+}
+.light-back {
+  border-radius: 28%;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.current {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 100%;
+  width: 400%;
+  display: flex;
+}
+.pool {
+  width: 50%;
+  height: 100%;
+  flex: none;
+  background:
+    radial-gradient(
+      ellipse 49% 71% at 39% -14%,
+      #ffffff08 19%,
+      #ffffff19 87%,
+      #ffffff22 94%,
+      transparent 97%
+    ),
+    linear-gradient(116deg, transparent 26%, #ffffff14 37%, #ffffff23 39%, transparent 46%),
+    radial-gradient(ellipse 24% 52% at 72% 120%, #ffffff33 0%, #ffffff0c 77%, transparent 93%);
+}
+.letters {
+  font: 660 1em/1 var(--font-sans, system-ui);
+  /* 浅色背景需加深字色，保持同一个项目的色相。 */
+  color: light-dark(oklch(from var(--rc-ink) 39% calc(c * 1.2) h), var(--rc-ink));
+  letter-spacing: -0.028em;
+  text-shadow: 0 1px 2px light-dark(#fff4, #0003);
+}
+.letters.tiny {
+  font-weight: 680;
+  letter-spacing: -0.05em;
+}
