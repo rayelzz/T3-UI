@@ -2,7 +2,13 @@
 <p align="center"><strong>Switch projects, follow conversations, browse files and commit changes from the T3 Code sidebar.</strong></p>
 <p align="center">macOS · T3 Code Nightly · <a href="LICENSE">MIT</a> · <a href="README.md">简体中文</a></p>
 
-<p align="center"><img src="assets/screenshots/dock.png" width="720" alt="Floating project Dock with glass icons magnified around the pointer"></p>
+<p align="center">
+  <a href="https://github.com/rayelzz/T3-UI/releases/download/v0.11.4/T3-UI-Dock-3440x1440.mp4"><img src="assets/screenshots/tour.webp" width="100%" alt="Moving the Dock to the chat composer and switching projects"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/rayelzz/T3-UI/releases/download/v0.11.4/T3-UI-Dock-3440x1440.mp4"><strong>Download the 30-second video</strong></a> · 3440 × 1440 · MP4
+  &nbsp; | &nbsp; <a href="https://github.com/rayelzz/T3-UI/releases/download/v0.11.4/T3-UI-screenshots-3440x1440.zip">9 full-screen screenshots · ZIP</a>
+</p>
 
 T3 UI is an independent sidebar for [T3 Code](https://t3.codes/). It generates a local frontend from the desktop app you already have. You keep your theme, conversations, backend and official update channel. Installation leaves the app bundle intact and requires no T3 build or extra server.
 
@@ -21,12 +27,43 @@ If your unzip tool dropped the executable bit, open Terminal in the project fold
 
 ## Preview
 
-<p align="center">
-  <img src="assets/screenshots/files.png" width="48%" alt="Dark sidebar showing conversations, a file tree and a Markdown outline">
-  <img src="assets/screenshots/git.png" width="48%" alt="Light sidebar showing a Git change tree, file selection and commit controls">
-</p>
+These previews use the real sidebar components in a simulated T3 window. Projects, conversations, star charts, files and Git states are examples. Click any image for the 3440 × 1440 original.
 
-These images use the actual sidebar components in a simulated host window. Luna, its conversations, files and Git changes are fictional.
+### Side Dock · Project status and active conversations
+
+[![Side Dock · Project status and active conversations](assets/screenshots/workspace.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/workspace.png)
+
+### Settings · Four positions and four icon styles
+
+[![Settings · Four positions and four icon styles](assets/screenshots/settings.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/settings.png)
+
+### Composer · Hover above the chat input to reveal projects
+
+[![Composer · Hover above the chat input to reveal projects](assets/screenshots/dock.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/dock.png)
+
+### Project card · See which conversation needs a decision
+
+[![Project card · See which conversation needs a decision](assets/screenshots/project.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/project.png)
+
+### Bottom Dock · Switch projects from the Mint workspace
+
+[![Bottom Dock · Switch projects from the Mint workspace](assets/screenshots/bottom.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/bottom.png)
+
+### Top Dock · Open from the title bar
+
+[![Top Dock · Open from the title bar](assets/screenshots/top.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/top.png)
+
+### Split view · Jump from the outline to a Markdown heading
+
+[![Split view · Jump from the outline to a Markdown heading](assets/screenshots/files.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/files.png)
+
+### Git changes · Select files by directory
+
+[![Git changes · Select files by directory](assets/screenshots/git.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/git.png)
+
+### Light theme · Review changes in list view
+
+[![Light theme · Review changes in list view](assets/screenshots/list.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/list.png)
 
 ## Using the sidebar
 

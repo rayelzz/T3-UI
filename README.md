@@ -2,7 +2,13 @@
 <p align="center"><strong>在 T3 Code 左侧切换项目、查看会话、浏览文件和提交改动。</strong></p>
 <p align="center">macOS · T3 Code Nightly · <a href="LICENSE">MIT</a> · <a href="README.en.md">English</a></p>
 
-<p align="center"><img src="assets/screenshots/dock.png" width="720" alt="底部项目 Dock，指针附近的玻璃图标随距离放大"></p>
+<p align="center">
+  <a href="https://github.com/rayelzz/T3-UI/releases/download/v0.11.4/T3-UI-Dock-3440x1440.mp4"><img src="assets/screenshots/tour.webp" width="100%" alt="从设置切换到输入框 Dock，滑过图标并切换项目"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/rayelzz/T3-UI/releases/download/v0.11.4/T3-UI-Dock-3440x1440.mp4"><strong>下载 30 秒高清演示</strong></a> · 3440 × 1440 · MP4
+  &nbsp; | &nbsp; <a href="https://github.com/rayelzz/T3-UI/releases/download/v0.11.4/T3-UI-screenshots-3440x1440.zip">9 张全屏原图 · ZIP</a>
+</p>
 
 T3 UI 是为 [T3 Code](https://t3.codes/) 制作的独立侧栏。它从你已安装的桌面应用生成本地前端，沿用 T3 的主题、会话、后端和官方更新渠道。无需修改应用包、编译 T3 或运行额外服务。
 
@@ -21,12 +27,43 @@ T3 UI 是为 [T3 Code](https://t3.codes/) 制作的独立侧栏。它从你已�
 
 ## 界面预览
 
-<p align="center">
-  <img src="assets/screenshots/files.png" width="48%" alt="深色主题的会话、文件树和 Markdown 大纲">
-  <img src="assets/screenshots/git.png" width="48%" alt="浅色主题的 Git 改动树、文件勾选与提交区">
-</p>
+演示使用真实侧栏组件和模拟的 T3 窗口。Luna、Mint、会话内容、星图、文件与 Git 状态均为虚构示例。点图片打开 3440 × 1440 原图。
 
-上图用实际侧栏组件和模拟的宿主界面生成。Luna 项目、会话标题、文件与 Git 状态均为虚构数据。
+### 侧边 Dock · 查看项目状态与当前会话
+
+[![侧边 Dock · 查看项目状态与当前会话](assets/screenshots/workspace.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/workspace.png)
+
+### 侧栏设置 · 四种位置与四种图块外观
+
+[![侧栏设置 · 四种位置与四种图块外观](assets/screenshots/settings.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/settings.png)
+
+### 输入框上沿 · 悬停展开项目
+
+[![输入框上沿 · 悬停展开项目](assets/screenshots/dock.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/dock.png)
+
+### 悬停卡片 · 查看需要确认的会话
+
+[![悬停卡片 · 查看需要确认的会话](assets/screenshots/project.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/project.png)
+
+### 窗口底部 · 在 Mint 工作区展开项目
+
+[![窗口底部 · 在 Mint 工作区展开项目](assets/screenshots/bottom.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/bottom.png)
+
+### 窗口顶部 · 从标题栏向下展开
+
+[![窗口顶部 · 从标题栏向下展开](assets/screenshots/top.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/top.png)
+
+### 文件分屏 · 点击大纲中的「星等与亮度」跳转
+
+[![文件分屏 · 点击大纲中的「星等与亮度」跳转](assets/screenshots/files.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/files.png)
+
+### Git 改动 · 按目录勾选提交范围
+
+[![Git 改动 · 按目录勾选提交范围](assets/screenshots/git.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/git.png)
+
+### 浅色主题 · 按列表检查改动
+
+[![浅色主题 · 按列表检查改动](assets/screenshots/list.png)](https://raw.githubusercontent.com/rayelzz/T3-UI/main/assets/screenshots/list.png)
 
 ## 使用方法
 
