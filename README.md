@@ -111,4 +111,8 @@ T3 UI 是为 [T3 Code](https://t3.codes/) 制作的独立侧栏。它从你已�
 
 修改 [ui](ui/) 后运行 `/usr/bin/python3 sync.py`。需要单独验证时，可用 `--output` 指定项目外的空目录。只有修改玻璃组件时才需要 Node.js、npm 和网络，运行 `./glass/build.sh` 重新构建后再同步。
 
-本项目由社区独立维护，采用 [MIT 许可](LICENSE)。感谢 T3 Code、Liquid Glass、React 和 Tailwind CSS。组件版本与许可见[第三方声明](THIRD-PARTY-NOTICES.md)。
+本项目由社区独立维护，采用 [MIT 许可](LICENSE)。组件版本与许可见[第三方声明](THIRD-PARTY-NOTICES.md)。
+
+## 致谢
+
+特别感谢 [YCode](https://github.com/yaibest/ycode) 为 T3 UI 的界面设计提供灵感。也感谢 T3 Code、Liquid Glass、React 和 Tailwind CSS。

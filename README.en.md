@@ -111,4 +111,8 @@ A custom frontend can use T3 workspace capabilities. Some file and Git actions r
 
 After editing [ui](ui/), run `/usr/bin/python3 sync.py`. For an isolated build, pass `--output` with an empty directory outside the project. Only glass component development needs Node.js, npm and network access. Run `./glass/build.sh` to rebuild the module, then sync again.
 
-T3 UI is an independent community project released under the [MIT license](LICENSE). Thanks to T3 Code, Liquid Glass, React and Tailwind CSS. See [third-party notices](THIRD-PARTY-NOTICES.md) for versions and licenses.
+T3 UI is an independent community project released under the [MIT license](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md) for versions and licenses.
+
+## Acknowledgments
+
+Special thanks to [YCode](https://github.com/yaibest/ycode) for inspiring the design of T3 UI. We also thank T3 Code, Liquid Glass, React and Tailwind CSS.
