@@ -16,9 +16,9 @@ T3 UI is an independent sidebar for [T3 Code](https://t3.codes/). It generates a
 
 ## Install
 
-You need macOS, a T3 Code build with a custom frontend option in the View menu, and a working `/usr/bin/python3`. The host build tested for this release is `0.1.17-nightly.20261214.6235`. Sidebar controls and script prompts are currently in Simplified Chinese.
+You need macOS, a T3 Code build with a custom frontend option in the View menu, and a working `/usr/bin/python3`. The host build tested for this release is `0.1.17-nightly.20261217.6347`. Sidebar controls and script prompts are currently in Simplified Chinese.
 
-1. Download `T3-UI-v0.11.4.zip` from **Releases** and extract it to a folder you plan to keep.
+1. Download [T3 UI v0.11.10](https://github.com/rayelzz/T3-UI/archive/refs/tags/v0.11.10.zip) and extract it to a folder you plan to keep.
 2. Double-click **同步前端.command** (sync frontend). Wait for the output directory to appear in Terminal. If macOS prompts for developer tools, install the Command Line Tools first.
 3. In T3, open **View → Use Custom Frontend…** and select the generated **`frontend/`** subfolder containing `index.html`. Review the source before enabling it.
 4. Optionally, double-click **自动同步.command** (automatic sync). The message `自动同步已启用` confirms that the first check succeeded.

@@ -24,6 +24,29 @@ const idOf = (t) => `${t.environmentId}:${t.id ?? t.threadId}`
 const memberOf = (group, t) =>
   group?.memberProjectRefs.some((ref) => ref.environmentId === t.environmentId && ref.projectId === t.projectId)
 
+function projectGroups(ui) {
+  const legacy = ui.filter((v) =>
+    signature(v, 'physicalProjectKey', 'memberProjectRefs', 'groupScratchProjects', 'preferredEnvironmentId', 'new Map')
+  )
+  if (legacy.length === 1) return legacy[0]
+  // 6347 起底层分组不再单独导出，沿用 T3 侧栏的分组结果，保留跨环境成员和归档状态。
+  const rows = find(
+    ui,
+    (v) => signature(v, 'memberProjects', 'memberProjectRefs', 'groupScratchProjects', 'resolveEnvironmentLabel', 'projectKey'),
+    '项目分组'
+  )
+  return (options) =>
+    rows({ ...options, primaryEnvironmentId: null, resolveEnvironmentLabel: () => null }).map((row) => ({
+      key: row.projectKey,
+      label: row.displayName,
+      representative: row,
+      members: row.memberProjects.map((project) => ({ physicalProjectKey: project.physicalProjectKey, project })),
+      memberProjectRefs: row.memberProjectRefs,
+      pinned: row.pinned,
+      archived: row.archived,
+    }))
+}
+
 async function connect(modules) {
   const [client, runtime] = await Promise.all([import(modules.client), import(modules.runtime)])
   const ui = Object.values(client),
@@ -46,19 +69,7 @@ async function connect(modules) {
   const filesystem = ui.find((v) => v?.getMetadata && v.scanFolders)
   const stacked = ui.find((v) => v?.runStackedAction && v?.stateAtom)
   const thread = ui.find((v) => v?.updateMetadata?.label === 'environment-data:commands:thread:update-metadata')
-  const groupsFor = find(
-    ui,
-    (v) =>
-      signature(
-        v,
-        'physicalProjectKey',
-        'memberProjectRefs',
-        'groupScratchProjects',
-        'preferredEnvironmentId',
-        'new Map'
-      ),
-    '项目分组'
-  )
+  const groupsFor = projectGroups(ui)
   const palette = find(
     ui,
     (v) => signature(v, 'OpenAddProject', 'OpenNewThreadIn') && String(v).length < 900,
