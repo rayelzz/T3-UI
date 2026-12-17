@@ -14,46 +14,47 @@
   isolation: isolate;
   /* 收住卡片自带的外投影，保留图标内部的折射。 */
   overflow: clip;
-  border-radius: 28%;
+  border-radius: 30%;
 }
-/* 首帧沿用同样的淡色内缘，避免玻璃就绪前闪出亮框。 */
 .project-lens {
-  border-color: rgb(165 185 214 / 15%);
+  border-color: light-dark(#f9fdff26, #f9fdff05);
 }
-.light-back {
-  border-radius: 28%;
+.diffuse, .light-back {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
-.current {
-  position: absolute;
-  inset: 0 auto auto 0;
-  height: 100%;
-  width: 400%;
-  display: flex;
+.diffuse {
+  background:
+    radial-gradient(ellipse 51% 14% at 46% 98%, #fff 3%, #ffffffc0 50%, #d8ecff73 66%, transparent 92%),
+    radial-gradient(ellipse 60% 17% at 42% 0%, #ffffffb8 16%, #ffffff94 54%, transparent 93%),
+    linear-gradient(112deg, #ffffff00 30%, #f8ffff60 40%, transparent 52%, #e1f1ff51 74%, transparent 97%);
 }
+.light-back { opacity: 0.39; }
+:scope:where(.dark *, [data-theme=dark] *) .diffuse {
+  opacity: 0.8;
+  background:
+    radial-gradient(ellipse 65% 35% at var(--shift) -17%, #ffffff05 68%, #e4f7ff16 92%, transparent 100%),
+    radial-gradient(ellipse 61% 47% at 63% 137%, #ffffff08 64%, #d4f8ff1f 88%, transparent),
+    linear-gradient(var(--angle), transparent 5%, #ffffff0e 19%, transparent 47%);
+}
+:scope:where(.dark *, [data-theme=dark] *) .light-back { opacity: 0.3; }
+.current { height: 100%; width: 400%; display: flex; }
 .pool {
   width: 50%;
   height: 100%;
   flex: none;
   background:
-    radial-gradient(
-      ellipse 49% 71% at 39% -14%,
-      #ffffff08 19%,
-      #ffffff19 87%,
-      #ffffff22 94%,
-      transparent 97%
-    ),
-    linear-gradient(116deg, transparent 26%, #ffffff14 37%, #ffffff23 39%, transparent 46%),
-    radial-gradient(ellipse 24% 52% at 72% 120%, #ffffff33 0%, #ffffff0c 77%, transparent 93%);
+    radial-gradient(ellipse 39% 48% at 30% -33%, #ffffff16 53%, #ecffff88 84%, transparent 97%),
+    radial-gradient(ellipse 40% 26% at 42% 108%, #83eaff66 23%, #aeceff44 62%, transparent 81%),
+    linear-gradient(123deg, transparent 5%, #ffffff24 13%, #ffffff55 20%, transparent 49% 66%, #a3ddff31 76%, #eff1ff23 81%, transparent 97%);
 }
 .letters {
-  font: 660 1em/1 var(--font-sans, system-ui);
+  font: 610 1em/1 var(--font-sans, system-ui);
   /* 浅色背景需加深字色，保持同一个项目的色相。 */
   color: light-dark(oklch(from var(--rc-ink) 39% calc(c * 1.2) h), var(--rc-ink));
-  letter-spacing: -0.028em;
+  letter-spacing: -0.036em;
   text-shadow: 0 1px 2px light-dark(#fff4, #0003);
 }
 .letters.tiny {

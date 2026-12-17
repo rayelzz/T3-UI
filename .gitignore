@@ -25,6 +25,7 @@
 !/ui/dock-motion.js
 !/ui/dock-sort.js
 !/ui/dock.js
+!/ui/dock-card.js
 !/ui/entry-dialog.js
 !/ui/entry-mutation.js
 !/ui/file-actions.js

@@ -42,6 +42,7 @@ const icons = {
     'M12 1v4m0 14v4M1 12h4m14 0h4M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0ZM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
   warning: 'M12 3 2 21h20L12 3Zm0 6v5m0 3v.2',
   done: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM7 12l3 3 6-6',
+  jump: 'M5 12h14m-6-6 6 6-6 6',
   spinner: 'M21 12a9 9 0 1 1-9-9',
 }
 const esc = (s) =>
@@ -66,7 +67,21 @@ function load(key, fallback) {
 function save(key, value) {
   try {
     localStorage.setItem(`rcode.sidebar.${key}`, JSON.stringify(value))
-  } catch {}
+    return true
+  } catch {
+    return false
+  }
+}
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+export const labelParts = (text) => Array.from(graphemes.segment(text), (part) => part.segment)
+let measure
+function wideLabel(text) {
+  if (!measure) {
+    measure = document.createElement('canvas').getContext('2d')
+    if (!measure) return true
+    measure.font = '650 100px system-ui'
+  }
+  return measure.measureText(text).width > 290
 }
 const colors = ['#eda5d4', '#b4bfce', '#f6b580', '#f29aab', '#9eaff2', '#ebcf79', '#99d9c0', '#aaa0dc']
 function projectMark(group, pref, index) {
@@ -86,9 +101,16 @@ function projectMark(group, pref, index) {
   return { color, label, index, glass: pref.look === 'glass' }
 }
 function projectGlyph({ color, label, index, glass }, tiny = false) {
-  const text = esc(label)
-  if (!glass) return tiny ? `<span style="background:${color}">${text}</span>` : text
-  return `<rcode-project-glass data-color="${color}" data-label="${text}" data-phase="${index}"${tiny ? ' data-tiny' : ''}>${text}</rcode-project-glass>`
+  const parts = label.length > 2 ? labelParts(label) : null
+  const long = parts?.length > 2
+  const stack = long && (tiny || wideLabel(label))
+  const size = long ? ` data-rc-letters="${stack ? 'stack' : parts.length}"` : ''
+  const text = esc(stack ? parts.slice(0, 2).join('') + '\n' + parts.slice(2).join('') : label)
+  if (!glass) {
+    if (tiny) return `<span${size} style="background:${color}">${text}</span>`
+    return long ? `<span${size}>${text}</span>` : text
+  }
+  return `<rcode-project-glass${size} data-color="${color}" data-label="${text}" data-phase="${index}"${tiny ? ' data-tiny' : ''}>${text}</rcode-project-glass>`
 }
 function flash(text) {
   const msg = element('div', 'rc-ui rc-toast')

@@ -1,5 +1,5 @@
 // 拖动期间只移动图块的显示位置。命中始终按未放大的固定格子计算。
-export function dockSort(bar, lift, drop) {
+export function dockSort(bar, lift, drop, choose) {
   let press, timer, frame, skipClick
 
   function start(event, tiles, vertical) {
@@ -13,6 +13,7 @@ export function dockSort(bar, lift, drop) {
       tile,
       tiles,
       vertical,
+      glass: bar.matches('[role=radiogroup]'),
       axis,
       from,
       to: from,
@@ -22,7 +23,7 @@ export function dockSort(bar, lift, drop) {
       cross: vertical ? event.clientX : event.clientY,
     }
     tile.setPointerCapture(event.pointerId)
-    timer = setTimeout(begin, 200)
+    timer = setTimeout(begin, press.glass ? 320 : 200)
   }
   function begin() {
     clearTimeout(timer)
@@ -64,7 +65,14 @@ export function dockSort(bar, lift, drop) {
     if (!press || press.id !== event.pointerId) return
     press.position = event[press.axis]
     if (press.dragging) return schedule()
-    // 桌面端也支持直接按住拖走，不必停下等长按计时。
+    // 玻璃图块沿 Dock 轻扫选项目，停留后再拖才调整顺序。
+    if (press.glass) {
+      if (!press.sliding && Math.abs(press.position - press.down) >= 4) {
+        clearTimeout(timer)
+        press.sliding = true
+      }
+      return
+    }
     const cross = press.vertical ? event.clientX : event.clientY
     if (event.pointerType === 'mouse' && Math.hypot(press.position - press.down, cross - press.cross) >= 5) begin()
   }
@@ -105,13 +113,32 @@ export function dockSort(bar, lift, drop) {
     clearTimeout(timer)
     cancelAnimationFrame(frame)
     const commit = event?.type === 'pointerup'
-    skipClick = !commit || d.dragging
+    skipClick = !commit || d.dragging || d.sliding
     if (commit && d.dragging) {
       d.position = event[d.axis]
       draw(performance.now(), true)
     }
     press = frame = undefined
     if (d.tile.hasPointerCapture(d.id)) d.tile.releasePointerCapture(d.id)
+    if (d.sliding && commit) {
+      // 按实际放大后的中心选取项目。松手离开项目栏则取消。
+      const rail = bar.getBoundingClientRect()
+      const pos = event[d.axis]
+      let best = Infinity, target
+      for (const tile of d.tiles) {
+        const r = tile.getBoundingClientRect()
+        const gap = Math.abs(pos - (d.vertical ? r.top + r.height / 2 : r.left + r.width / 2))
+        if (gap < best && gap <= (d.vertical ? r.height : r.width) / 2 + 6) {
+          best = gap
+          target = tile
+        }
+      }
+      const inside = d.vertical
+        ? event.clientX >= rail.left && event.clientX <= rail.right
+        : event.clientY >= rail.top - 24 && event.clientY <= rail.bottom + 24
+      if (target && inside && target.getAttribute('aria-checked') !== 'true') choose(target)
+      else drop(d.from, d.from)
+    }
     if (!d.dragging) return
     bar.classList.remove('rc-sorting')
     d.tile.classList.remove('rc-lifted')
@@ -128,12 +155,19 @@ export function dockSort(bar, lift, drop) {
     drop(d.from, to)
   }
   bar.onpointerup = bar.onpointercancel = bar.onlostpointercapture = end
-  bar.onscroll = schedule
+  bar.onscroll = () => {
+    if (bar.matches('[role=radiogroup]')) {
+      bar.style.setProperty('--rc-scroll-x', bar.scrollLeft + 'px')
+      bar.style.setProperty('--rc-scroll-y', bar.scrollTop + 'px')
+    }
+    schedule()
+  }
   bar.addEventListener(
     'click',
     (event) => {
       // 拖动或取消后，松手合成的点击不能切换项目。
-      if (skipClick && event.detail) {
+      // GlassLens 松手会补发一次 click，不能和已处理的滑动重复跳转。
+      if (skipClick && (event.detail || !event.isTrusted)) {
         event.preventDefault()
         event.stopImmediatePropagation()
       }
@@ -144,6 +178,12 @@ export function dockSort(bar, lift, drop) {
     start,
     move,
     cancel: () => end(),
+    get dragging() {
+      return !!press?.dragging
+    },
+    get sliding() {
+      return !!press?.sliding
+    },
     get pressed() {
       return !!press
     },

@@ -1,24 +1,25 @@
 import { esc, svg, button, element, load, save, projectMark, projectGlyph, flash } from './common.js'
+import { cardContent, updateCardTimes } from './dock-card.js'
 import { dockMotion } from './dock-motion.js'
 import { dockSort } from './dock-sort.js'
 import { projectActions, projectDialog } from './project-actions.js'
 
 const kinds = ['error', 'waiting', 'review', 'running']
-const names = { error: '出错', waiting: '待确认', review: '待验收', running: '运行中' }
-const symbols = { error: 'warning', waiting: 'chat', review: 'done', running: 'spinner' }
 const positions = { side: '侧边', bottom: '底部', top: '顶部', composer: '输入框' }
 const looks = { solid: '纯色', plain: '素色', gradient: '渐变', glass: '玻璃' }
 const shortcut = /(mac|iphone|ipad)/i.test(navigator.platform)
 
 function status(t) {
   const run = t.latestRun
-  const unseen = run?.completedAt && t.lastVisitedAt && Date.parse(run.completedAt) > Date.parse(t.lastVisitedAt)
+  const unseen =
+    run?.completedAt && !t.source?.latestRunQuiet && t.lastVisitedAt && Date.parse(run.completedAt) > Date.parse(t.lastVisitedAt)
   if (t.hasPendingApprovals || t.hasPendingUserInput || t.pendingSubagentRequest || t.pendingGuestMessageCount > 0)
     return 'waiting'
   if (unseen && run.status === 'failed') return 'error'
-  if ((unseen && run.status === 'completed') || t.hasActionableProposedPlan) return 'review'
   if (run?.status === 'running' || ['running', 'waiting'].includes(t.runtime?.status) || t.remoteWorking)
     return 'running'
+  if (t.hasActionableProposedPlan) return 'waiting'
+  if (unseen && run.status === 'completed') return 'review'
   return ''
 }
 function attention(items) {
@@ -32,7 +33,12 @@ function attention(items) {
         !t.snoozedUntil
     )
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
-  const groups = kinds.map((k) => sorted.filter((t) => status(t) === k))
+  const byStatus = { error: [], waiting: [], running: [], review: [] }
+  for (const t of sorted) {
+    const kind = status(t)
+    if (kind) byStatus[kind].push(t)
+  }
+  const groups = kinds.map((k) => byStatus[k])
   const [error, waiting, review, running] = groups
   const important = groups.find((rows) => rows.length) ?? []
   const oldest = waiting
@@ -96,12 +102,16 @@ function dock(api, wrapper, footer, actions) {
     items = [],
     tiles = [],
     dialog,
+    lens,
     current = '',
     signature = '',
     showTimer,
     hideTimer,
     tipTimer,
     closeTimer,
+    clockTimer,
+    cardAnchor,
+    cardHtml,
     sticky = false,
     clicked
   const floating = () => pos !== 'side'
@@ -109,7 +119,19 @@ function dock(api, wrapper, footer, actions) {
   const find = (key) => items.find((g) => g.key === key)
   const projectFor = (el) => items[Number(el.dataset.index)]
   const tileSignature = () => JSON.stringify(items.map((g) => [g.key, g.label, g.representative.projectIcon]))
-  const sort = dockSort(bar, motion.reset, (from, to) => {
+  function choose(el) {
+    const g = projectFor(el)
+    if (!g) return
+    hide()
+    clicked = g.key
+    actions.project(g)
+  }
+  function lift() {
+    motion.reset()
+    lens?.update(current, true)
+  }
+  function drop(from, to) {
+    lens?.update(current, false)
     if (from !== to) {
       items.splice(to, 0, items.splice(from, 1)[0])
       tiles.splice(to, 0, tiles.splice(from, 1)[0])
@@ -125,10 +147,12 @@ function dock(api, wrapper, footer, actions) {
       )
     }
     if (!bar.matches(':hover')) leave()
-  })
+  }
+  const sort = dockSort(bar, lift, drop, choose)
   const set = (key, value) => {
+    if (!save('dock', { ...pref, [key]: value }) && key === 'labels')
+      throw Error('无法保存本机图标，请检查本地存储空间')
     pref[key] = value
-    save('dock', pref)
     signature = key === 'order' ? tileSignature() : ''
     layout()
     paint()
@@ -137,6 +161,8 @@ function dock(api, wrapper, footer, actions) {
   function dismissCard() {
     clearTimeout(tipTimer)
     clearTimeout(closeTimer)
+    clearInterval(clockTimer)
+    cardAnchor = cardHtml = null
     if (!card.hidden && menu.hidden && !bar.matches(':hover')) motion.reset()
     card.hidden = true
   }
@@ -177,7 +203,14 @@ function dock(api, wrapper, footer, actions) {
       else el.removeAttribute('data-count')
     }
     const pressed = String(g.key === current)
-    if (el.getAttribute('aria-pressed') !== pressed) el.setAttribute('aria-pressed', pressed)
+    if (pref.look === 'glass') {
+      if (el.getAttribute('aria-checked') !== pressed) {
+        el.setAttribute('role', 'radio')
+        el.setAttribute('aria-checked', pressed)
+        if (g.key === current) el.insertAdjacentHTML('afterbegin', '<span data-glass-highlight></span>')
+        else el.querySelector('[data-glass-highlight]')?.remove()
+      }
+    } else if (el.getAttribute('aria-pressed') !== pressed) el.setAttribute('aria-pressed', pressed)
     if (el.dataset.running !== String(!!running.length)) el.dataset.running = !!running.length
     if (el.dataset.review !== String(!!review.length)) el.dataset.review = !!review.length
   }
@@ -232,9 +265,16 @@ function dock(api, wrapper, footer, actions) {
       sort.cancel()
       signature = next
       dismissCard()
-      if (pref.look === 'glass' && host.dataset.look !== 'glass') {
-        import('./glass.bundle.js').catch(() => flash('玻璃组件加载失败，请重新同步前端'))
-      }
+      lens?.destroy()
+      lens = undefined
+      if (pref.look === 'glass') {
+        bar.setAttribute('role', 'radiogroup')
+        import('./glass.bundle.js').then(({ mountLens }) => {
+          if (!host.isConnected || pref.look !== 'glass' || lens) return
+          lens = mountLens(bar)
+          lens.update(current, sort.dragging)
+        }).catch(() => flash('玻璃组件加载失败，请重新同步前端'))
+      } else bar.removeAttribute('role')
       host.dataset.look = pref.look
       bar.classList.toggle('rc-tray', tray)
       bar.innerHTML = items.map(tile).join('') + button('add', 'plus', '添加项目')
@@ -244,6 +284,7 @@ function dock(api, wrapper, footer, actions) {
       if (!bar.hidden) fit()
     }
     items.forEach((g, i) => updateTile(tiles[i], g))
+    lens?.update(current, sort.dragging)
     if (tray) paintDots()
   }
   function update(data, top) {
@@ -270,6 +311,7 @@ function dock(api, wrapper, footer, actions) {
     host.style.setProperty('--rc-top', `${Math.max(top, 40)}px`)
     layout()
     paint()
+    if (cardAnchor) showCard(cardAnchor)
   }
   function place(pop, el) {
     const r = el.getBoundingClientRect()
@@ -284,21 +326,17 @@ function dock(api, wrapper, footer, actions) {
     if (!el.isConnected || !menu.hidden || sort.pressed || !el.offsetWidth) return
     const item = projectFor(el)
     if (!item) return
-    const notes = kinds.filter((k) => item.stats[k].length).map((k) => `${item.stats[k].length} ${names[k]}`)
-    const links = kinds
-      .slice(0, 3)
-      .flatMap((k) => item.stats[k])
-      .slice(0, 6)
-    card.innerHTML =
-      `<b>${esc(item.label)}</b><small>${esc(item.representative.workspaceRoot)}</small>
-      <small>${notes.join(' · ') || '暂无待处理会话'}</small>` +
-      links
-        .map(
-          (t) =>
-            `<button data-thread="${esc(api.idOf(t))}" data-status="${status(t)}">${svg(symbols[status(t)])}<span>${esc(t.title)}</span></button>`
-        )
-        .join('')
+    const html = cardContent(item, mark(item), api.idOf)
+    if (cardAnchor === el && html === cardHtml) return
+    const scroll = cardAnchor === el ? card.querySelector('.rc-card-list').scrollTop : 0
+    cardAnchor = el
+    cardHtml = html
+    card.innerHTML = html
     card.hidden = false
+    card.querySelector('.rc-card-list').scrollTop = scroll
+    updateCardTimes(card)
+    clearInterval(clockTimer)
+    clockTimer = setInterval(() => updateCardTimes(card), item.stats.running.length ? 1000 : 30000)
     place(card, el)
   }
   card.onclick = (e) => {
@@ -333,11 +371,10 @@ function dock(api, wrapper, footer, actions) {
   function manage(group, action) {
     hide()
     if (!group || dialog?.open || !['name-icon', 'remove-project'].includes(action)) return
-    dialog = projectDialog(api, group, action, mark(group), pref.labels[group.key], () => {
-      // 旧版缩写只存在本地，T3 确认写入后才移除当前项目的覆盖值。
-      if (!pref.labels[group.key]) return
+    dialog = projectDialog(api, group, action, mark(group), pref.labels[group.key], (text) => {
       const labels = { ...pref.labels }
-      delete labels[group.key]
+      if (text) labels[group.key] = text
+      else delete labels[group.key]
       set('labels', labels)
     })
   }
@@ -382,13 +419,10 @@ function dock(api, wrapper, footer, actions) {
   bar.onclick = (e) => {
     const el = e.target.closest('button')
     if (!el) return
-    hide()
-    if (el.dataset.rc === 'add') api.add()
-    else if (el.dataset.index != null) {
-      const g = projectFor(el)
-      clicked = g.key
-      actions.project(g)
-    }
+    if (el.dataset.rc === 'add') {
+      hide()
+      api.add()
+    } else if (el.dataset.index != null) choose(el)
   }
   bar.onpointerdown = (e) => {
     sort.start(e, tiles, pos === 'side')
@@ -400,23 +434,25 @@ function dock(api, wrapper, footer, actions) {
   bar.onpointerover = (e) => {
     const el = e.target.closest('[data-index]')
     if (sort.pressed || !el || el.contains(e.relatedTarget) || e.pointerType !== 'mouse') return
-    dismissCard()
-    if (projectFor(el)?.key === clicked) return
+    clearTimeout(closeTimer)
+    if (el === cardAnchor) return
+    if (projectFor(el)?.key === clicked) return dismissCard()
     clicked = null
-    tipTimer = setTimeout(() => showCard(el), 300)
+    if (cardAnchor) showCard(el)
+    else tipTimer = setTimeout(() => showCard(el), 300)
   }
   bar.onpointerout = (e) => {
     const el = e.target.closest('[data-index]')
     if (!el || el.contains(e.relatedTarget)) return
     clearTimeout(tipTimer)
-    closeTimer = setTimeout(dismissCard, 160)
+    closeTimer = setTimeout(dismissCard, 250)
   }
   card.onpointerenter = () => {
     clearTimeout(closeTimer)
     clearTimeout(hideTimer)
   }
   card.onpointerleave = () => {
-    dismissCard()
+    closeTimer = setTimeout(dismissCard, 250)
     leave()
   }
   handle.onpointerenter = (e) => {
@@ -436,7 +472,11 @@ function dock(api, wrapper, footer, actions) {
     sticky = false
   }
   bar.onpointermove = (e) => {
-    if (sort.pressed) return sort.move(e)
+    if (sort.pressed) {
+      sort.move(e)
+      if (sort.sliding) motion.move(e)
+      return
+    }
     if (menu.hidden && e.pointerType === 'mouse') motion.move(e)
   }
   bar.onpointerleave = () => {
@@ -537,6 +577,7 @@ function dock(api, wrapper, footer, actions) {
       life.abort()
       observer.disconnect()
       hide()
+      lens?.destroy()
       dialog?.remove()
       host.remove()
       gear.remove()
