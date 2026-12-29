@@ -50,7 +50,8 @@ export function workBoard(api, projects, wrapper, before, jump, localUser) {
   const axis = new ResizeObserver(() => layoutTimeline(timecard))
   const layout = { code: true, time: true, tight: false, ...load('board', {}) }
   const life = new AbortController()
-  let scope = '',
+  // 空集合表示全部项目。按项目键筛选，同名项目也可独立勾选。
+  let scope = new Set(),
     active,
     fromBoard = false,
     opened = false,
@@ -61,31 +62,46 @@ export function workBoard(api, projects, wrapper, before, jump, localUser) {
     scroll = 0
   let data, git, request, rootKey, timer, minute, opener, selectedFile, currentUser
 
+  function filteredProjects() {
+    const { items } = projects.list()
+    if (!scope.size) return items
+    const selected = items.filter((g) => scope.has(g.key))
+    if (selected.length !== scope.size) scope = new Set(selected.map((g) => g.key))
+    return selected.length ? selected : items
+  }
+
   function menuContent() {
     if (!menu) return
-    const row = (key, label, icon) =>
-      `<button data-project="${esc(key)}" aria-pressed="${scope === key}">${icon}<span class="cut">${esc(label)}</span>${scope === key ? svg('check', 'arrow') : ''}</button>`
     if (menu === 'filter') {
+      const row = (key, label, icon, hint) =>
+        `<button type="button" data-project="${esc(key)}" title="${esc(hint || label)}">${icon}<span class="cut">${esc(label)}</span>${svg('check', 'arrow')}</button>`
       patch(
         pop,
-        row('', '全部项目', svg('board')) +
+        row('', '全部项目', svg('board'), '清除项目筛选') +
           projects
             .list()
             .items.map((g) =>
               row(
                 g.key,
                 g.label,
-                `<span class="rc-option-icon">${projectGlyph(projects.mark(g), true)}</span>`
+                `<span class="rc-option-icon">${projectGlyph(projects.mark(g), true)}</span>`,
+                g.representative.workspaceRoot
               )
             )
             .join('')
       )
+      // 只更新勾选标记，避免重建列表后失去键盘焦点和滚动位置。
+      for (const item of pop.querySelectorAll('[data-project]')) {
+        const key = item.dataset.project
+        const pressed = String(key ? scope.has(key) : !scope.size)
+        if (item.getAttribute('aria-pressed') !== pressed) item.setAttribute('aria-pressed', pressed)
+      }
     } else {
       patch(
         pop,
         '<div class="micro">看板布局</div>' +
           Object.entries(options)
-            .filter(([key]) => key !== 'code' || scope)
+            .filter(([key]) => key !== 'code' || scope.size === 1)
             .map(
               ([k, label]) =>
                 `<label class="option">${label}<input type="checkbox" data-option="${k}" ${layout[k] ? 'checked' : ''}></label>`
@@ -105,9 +121,7 @@ export function workBoard(api, projects, wrapper, before, jump, localUser) {
   function sheetContent() {
     if (!sheetKind) return
     const lists =
-      sheetKind === 'search'
-        ? collect(projects.list().items, api, projects, new Date(), true).lists
-        : data.lists
+      sheetKind === 'search' ? collect(filteredProjects(), api, projects, new Date(), true).lists : data.lists
     const { label, html } =
       sheetKind === 'files'
         ? fileSheet(git, input.value, selectedFile)
@@ -159,18 +173,16 @@ export function workBoard(api, projects, wrapper, before, jump, localUser) {
   }
   function render() {
     if (!opened) return
-    const { items } = projects.list()
-    const selected = items.find((g) => g.key === scope)
-    if (!selected) scope = ''
-    const groups = selected ? [selected] : items
+    const groups = filteredProjects()
     const now = new Date()
     minute = Math.floor(+now / 60000)
     currentUser = globalThis.Clerk?.user
     data = collect(groups, api, projects, now)
-    const label = selected?.label || '全部项目'
+    const label = !scope.size ? '全部项目' : scope.size === 1 ? groups[0].label : `已选 ${scope.size} 个项目`
     if ($('.select span').textContent !== label) $('.select span').textContent = label
+    $('.select').title = scope.size ? groups.map((g) => g.label).join('、') : '筛选项目（可多选）'
     space.classList.toggle('tight', layout.tight)
-    const showCode = Boolean(selected && layout.code)
+    const showCode = scope.size === 1 && layout.code
     space.classList.toggle('no-code', !showCode)
     patch($('.intro'), intro(data, localUser))
     patch($('.inbox'), card(data.lists, 'pending'))
@@ -217,7 +229,7 @@ export function workBoard(api, projects, wrapper, before, jump, localUser) {
     if (!inset) return flash('请先回到工作区')
     focus = document.activeElement
     if (!fromBoard) {
-      scope = ''
+      scope.clear()
       recent = false
       scroll = 0
     }
@@ -280,8 +292,9 @@ export function workBoard(api, projects, wrapper, before, jump, localUser) {
     if (!b) return
     const d = b.dataset
     if (d.project != null) {
-      scope = d.project
-      toggleMenu('')
+      if (!d.project) scope.clear()
+      else if (scope.has(d.project)) scope.delete(d.project)
+      else scope.add(d.project)
       space.scrollTop = 0
       render()
     } else if (d.task) follow(d.task)

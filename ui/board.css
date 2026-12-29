@@ -179,7 +179,16 @@ body:has(.rc-board) .rc-dock[data-place=composer]{visibility:hidden!important;po
 }
 .rc-ui.rc-board .pop{position:absolute;z-index:10;right:var(--s);top:47px;width:234px;border-radius:13px;padding:7px;background:var(--higher);box-shadow:0 15px 46px #0005,inset 0 0 0 1px var(--rim);font-size:13px}
 .rc-ui.rc-board .pop button,.rc-ui.rc-board .option{width:100%;min-height:34px;justify-content:flex-start;text-align:left;padding:6px 9px;gap:9px;display:flex;align-items:center}
-.rc-ui.rc-board .pop .arrow{margin-left:auto;color:var(--accent)}
+.rc-ui.rc-board .pop [data-project]{scroll-margin-top:38px}
+.rc-ui.rc-board .pop .arrow{margin-left:auto;color:transparent;width:15px;height:15px;border:1px solid var(--sub);border-radius:4px;stroke-width:3}
+.rc-ui.rc-board .pop [aria-pressed=true] .arrow{color:var(--surface);background:var(--accent);border-color:var(--accent)}
+.rc-ui.rc-board .pop [data-project=""]{
+  position:sticky;top:0;z-index:1;background:var(--popover,var(--higher));
+  box-shadow:0 -7px var(--popover,var(--higher)),0 1px var(--line);margin-bottom:4px
+}
+.rc-ui.rc-board .pop [data-project=""]:hover{color:var(--accent)}
+.rc-ui.rc-board .pop [data-project=""] .arrow{background:none;border:none}
+.rc-ui.rc-board .pop [data-project=""][aria-pressed=true] .arrow{color:var(--accent)}
 .rc-ui.rc-board .pop .micro{padding:6px 10px}
 .rc-ui.rc-board .option input{accent-color:var(--accent);margin-left:auto}
 .rc-ui.rc-board .overlay{position:absolute;inset:0;z-index:15;background:#05081077;backdrop-filter:blur(3px);display:flex;justify-content:flex-end;align-items:stretch}

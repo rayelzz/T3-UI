@@ -26,7 +26,7 @@ SOURCE = BASE / "ui"
 ROOT = "apps/server/dist/client"
 STAMP = "sidebar/build.json"
 STATUS = "sidebar/update.json"
-VERSION = "0.13.3"
+VERSION = "0.13.4"
 
 
 def local_display_name():
