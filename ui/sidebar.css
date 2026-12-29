@@ -52,9 +52,10 @@ body:has([data-rc-file][data-sidebar-state=expanded]) [data-preview-panel-mode=s
 }
 .rc-body [data-thread-item]{contain-intrinsic-height:auto var(--rc-row-height)!important}
 .rc-body [data-thread-item],.rc-body li:has(>[data-testid=sidebar-draft-row]){padding-block:0}
-.rc-body [data-thread-item]>[data-sidebar-row],
-.rc-body #sidebar-thread-search-results [role=option]{height:var(--rc-row-height);min-height:0;padding-block:0}
+.rc-body [data-thread-item]>[data-sidebar-row]{height:var(--rc-row-height);min-height:0;padding-block:0}
+/* 搜索正文时，T3 在标题下追加命中摘要。只设最小行高，让摘要撑开整条结果。 */
 .rc-body #sidebar-thread-search-results{row-gap:0}
+.rc-body #sidebar-thread-search-results [role=option]{height:auto;min-height:var(--rc-row-height);padding-block:4px}
 .rc-body [data-slot=sidebar-content] [data-testid=sidebar-row-folder]{padding-inline-start:10px}
 .rc-body [data-slot=sidebar-content] [data-thread-item] .text-sm{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 /* T3 给历史 Agent 图标加了负间距和圆形遮罩。并排显示时保留原有明暗层次。 */
@@ -80,11 +81,6 @@ body:has([data-rc-file][data-sidebar-state=expanded]) [data-preview-panel-mode=s
  &>div.truncate{flex:1;min-width:0;margin:0}
 }
 ::highlight(rcode-title){color:inherit;background:color-mix(in srgb,#efb341 40%,transparent)}
-.rc-body #sidebar-thread-search-results [role=option]{
- & .flex-col>.truncate.text-xs{display:none}
- &:has(.flex-col>.truncate.text-xs) .flex-col>span:first-child:after{content:"消息";font-size:11px;color:var(--rc-blue);white-space:nowrap}
- &:has(.flex-col>.truncate.text-xs) .flex-col>span:first-child>.tabular-nums{display:none}
-}
 .rc-body .rc-header{padding:4px 9px;height:38px;display:flex;justify-content:center}
 .rc-body .rc-header>div{min-width:0}
 /* T3 在会话工具栏下新增了项目筛选标签。自定义标题已经显示项目，保留原生筛选状态。 */
