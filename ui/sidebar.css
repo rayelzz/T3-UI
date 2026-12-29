@@ -86,6 +86,8 @@ body:has([data-rc-file][data-sidebar-state=expanded]) [data-preview-panel-mode=s
 }
 .rc-body .rc-header{padding:4px 9px;height:38px;display:flex;justify-content:center}
 .rc-body .rc-header>div{min-width:0}
+/* T3 在会话工具栏下新增了项目筛选标签。自定义标题已经显示项目，保留原生筛选状态。 */
+.rc-body .rc-header>div:has(>.rc-title)+div:has(button .truncate[dir=auto]){display:none}
 .rc-body .rc-actions{margin-inline-start:auto}
 .rc-header:not(.rc-searching) .rc-native-search,.rc-header.rc-searching .rc-title,
 .rc-header:not(.rc-show-picker) .rc-actions [data-slot=combobox-trigger]{display:none!important}

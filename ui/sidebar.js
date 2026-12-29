@@ -55,6 +55,7 @@ function attach(api, side, disable) {
     queued,
     lastScope,
     previousScope,
+    openedFolder,
     lastProject,
     pickerScope
   function search(on) {
@@ -76,7 +77,14 @@ function attach(api, side, disable) {
     lastScope = g.key
     api.scopeTo(g)
   }
+  function restoreFolder() {
+    if (!openedFolder) return
+    const ui = api.scope()
+    if (ui.projectExpandedById[openedFolder] === true) ui.setProjectExpanded(openedFolder, false)
+    openedFolder = null
+  }
   function restoreScope() {
+    restoreFolder()
     const keys = api.scope().sidebarProjectScopeKeys
     if (previousScope && lastScope && keys.length === 1 && keys[0] === lastScope) {
       api.scope().setSidebarProjectScopeKeys(previousScope)
@@ -206,6 +214,7 @@ function attach(api, side, disable) {
   function filter() {
     if (!data || disposed) return
     const active = data.active
+    if (openedFolder && openedFolder !== active?.key) restoreFolder()
     // 原会话行留在原处，保留拖放、菜单、提醒和搜索。只隐藏其他项目的行。
     const shown = active ? [active] : data.groups
     const allowed = new Set(data.all.filter((t) => shown.some((g) => api.memberOf(g, t))).map(api.idOf))
@@ -222,7 +231,16 @@ function attach(api, side, disable) {
       } else if (row?.dataset.sidebarParent?.startsWith('folder:')) {
         hidden = !folders.has(row.dataset.sidebarParent)
       } else if (id?.startsWith('folder:')) {
-        hidden = !folders.has(id) || (!!active && row.getAttribute('aria-expanded') === 'true')
+        // 折叠时 T3 只挂载当前会话。临时展开这个项目，让顶部「会话」统一控制折叠。
+        const collapsed = row.getAttribute('aria-expanded') === 'false'
+        if (active && folders.has(id) && collapsed && !openedFolder) {
+          const ui = api.scope()
+          if (ui.setProjectExpanded && ui.projectExpandedById) {
+            openedFolder = active.key
+            ui.setProjectExpanded(active.key, true)
+          }
+        }
+        hidden = !folders.has(id) || (!!active && (!collapsed || openedFolder === active.key))
       }
       skip(item, hidden)
     }
