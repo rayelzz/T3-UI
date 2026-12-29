@@ -1,3 +1,4 @@
+import { workBoard } from './board.js'
 import { connect } from './adapter.js'
 import { workspace } from './workspace.js'
 import { dock } from './dock.js'
@@ -7,7 +8,7 @@ import { load,save,element, svg, flash } from './common.js'
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 const selector = '[data-app-sidebar][data-slot="sidebar-container"]'
 
-function attach(api, side, disable) {
+function attach(api, side, disable, localUser) {
   const wrapper = side.closest('[data-slot="sidebar-wrapper"]')
   const footer = side.querySelector('[data-slot="sidebar-footer"]')
   const content = side.querySelector('[data-slot="sidebar-content"]')
@@ -46,6 +47,7 @@ function attach(api, side, disable) {
   const last = new Map()
   let data,
     work,
+    board,
     projects,
     closePicker,
     stop,
@@ -102,6 +104,7 @@ function attach(api, side, disable) {
   }
   async function startThread(g) {
     if (!g || changing || disposed) return
+    board?.close()
     changing = true
     try {
       search(false)
@@ -125,6 +128,7 @@ function attach(api, side, disable) {
   }
   async function go(g, t) {
     if (!g || disposed) return
+    board?.close()
     // 导航未完成时只保留最后一次选择，避免吞掉连点，也不逐个打开中间项目。
     if (changing) {
       queued = { g, t }
@@ -160,7 +164,7 @@ function attach(api, side, disable) {
   function jump(id) {
     const t = data.all.find((t) => api.idOf(t) === id)
     if (t)
-      go(
+      return go(
         data.groups.find((g) => api.memberOf(g, t)),
         t
       )
@@ -265,7 +269,8 @@ function attach(api, side, disable) {
         const t = data.current
         last.set(data.active.key, t.draftId ? { draftId: t.draftId } : { id: api.idOf(t) })
       }
-      projects.update(data, group.parentElement.getBoundingClientRect().top)
+      projects.update(data, board.entry.getBoundingClientRect().top)
+      board.update(data.current)
       work.update({ ...data, mark: data.active && projects.mark(data.active) })
       filter()
     } catch (error) {
@@ -325,6 +330,7 @@ function attach(api, side, disable) {
     cancelAnimationFrame(frameId)
     CSS.highlights?.delete('rcode-title')
     closePicker?.()
+    board?.destroy()
     projects?.destroy()
     work?.destroy()
     title.remove()
@@ -356,6 +362,22 @@ function attach(api, side, disable) {
       pause: disable,
       changed: schedule,
     })
+    board = workBoard(api, projects, wrapper, group.parentElement, jump, localUser)
+    const openInWorkspace = [
+      '[data-sidebar-row]',
+      '[data-thread-item]',
+      '#sidebar-thread-search-results [role=option]',
+      '.rc-item[data-path]:not([data-rc=folder])',
+      '.rc-item[data-line]',
+      '.rc-actions button',
+    ].join(',')
+    body.addEventListener(
+      'click',
+      (event) => {
+        if (event.target.closest(openInWorkspace)) board.close()
+      },
+      { ...opt, capture: true }
+    )
     closePicker = projectPicker(api, [title, work.projectButton], projects)
     observer.observe(content, {
       childList: true,
@@ -378,7 +400,7 @@ function attach(api, side, disable) {
   }
 }
 
-async function mount(modules) {
+async function mount(modules, localUser) {
   if (!document.querySelector(selector)) {
     await new Promise((resolve) => {
       const ready = new MutationObserver(() => {
@@ -414,7 +436,7 @@ async function mount(modules) {
     const side = document.querySelector(selector)
     if (side) {
       try {
-        active = attach(api, side, disable)
+        active = attach(api, side, disable, localUser)
       } catch (error) {
         disable(error)
       }

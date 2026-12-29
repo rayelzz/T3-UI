@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import plistlib
+import pwd
 import re
 import shutil
 import struct
@@ -25,7 +26,16 @@ SOURCE = BASE / "ui"
 ROOT = "apps/server/dist/client"
 STAMP = "sidebar/build.json"
 STATUS = "sidebar/update.json"
-VERSION = "0.12.3"
+VERSION = "0.13.3"
+
+
+def local_display_name():
+    # 仅供本机桌面端离线时显示，随每次同步重新读取，不写入构建清单。
+    try:
+        user = pwd.getpwuid(os.getuid())
+        return user.pw_gecos.split(",", 1)[0].strip() or user.pw_name
+    except (KeyError, OSError):
+        return ""
 
 
 def application_path(bundle_id):
@@ -155,6 +165,7 @@ def generate(contents, stage):
     script = boot.read_text(encoding="utf-8")
     script, replacements = re.subn(r"/\*BUILD\*/\s*null", lambda _: config, script)
     require(replacements == 1, "侧栏入口不完整")
+    script = script.replace("/*LOCAL_USER*/ null", json.dumps(local_display_name()))
     boot.write_text(script, encoding="utf-8")
     # T3 监听 index.html。整组侧栏资源共用内容指纹，相对导入的脚本和样式也会一起换地址。
     assets = {p.relative_to(target).as_posix(): digest(p.read_bytes()) for p in target.rglob("*") if p.is_file()}

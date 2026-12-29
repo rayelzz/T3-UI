@@ -16,6 +16,10 @@
 !/自动同步.command
 !/ui/adapter.js
 !/ui/amend-commit.js
+!/ui/board.js
+!/ui/board-view.js
+!/ui/board-git.js
+!/ui/board.css
 !/ui/branch-api.js
 !/ui/branch-picker.js
 !/ui/change-data.js

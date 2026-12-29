@@ -79,7 +79,7 @@ async function boot() {
   }
   try {
     const { mount } = await import('./sidebar.js')
-    await mount(build.modules)
+    await mount(build.modules, desktop ? /*LOCAL_USER*/ null : null)
   } catch (error) {
     console.warn('T3 UI 侧栏未启用，保留 T3 界面。', error)
   }

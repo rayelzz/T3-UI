@@ -1,5 +1,7 @@
 const outlineBox = 'M6 3h12M6 8h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM8.5 14.5h7'
 const icons = {
+  board: 'M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z',
+  sliders: 'M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   more: 'M4 12h.5m7.25 0h.5M20 12h.5M4 11.5v1m8-1v1m8-1v1',
   filter: 'M3 5h18l-7 8v6l-4 2v-8z',
   expand: 'M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6',

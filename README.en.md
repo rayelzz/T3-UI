@@ -16,9 +16,9 @@ T3 UI is an independent sidebar for [T3 Code](https://t3.codes/). It generates a
 
 ## Install
 
-You need macOS, a T3 Code build with a custom frontend option in the View menu, and a working `/usr/bin/python3`. Local compatibility checks used frontend assets from `0.1.17-nightly.20261218.6399`. Sidebar controls and script prompts are currently in Simplified Chinese.
+You need macOS, a T3 Code build with a custom frontend option in the View menu, and a working `/usr/bin/python3`. Local compatibility checks used frontend assets from `0.1.19-nightly.20261228.6911`. Sidebar controls and script prompts are currently in Simplified Chinese.
 
-1. Download the source ZIP from the [latest T3 UI release](https://github.com/rayelzz/T3-UI/releases/latest) and extract it to a folder you plan to keep.
+1. Download `T3-UI-v*.zip` from the [latest T3 UI release](https://github.com/rayelzz/T3-UI/releases/latest) and extract it to a folder you plan to keep.
 2. Double-click **同步前端.command** (sync frontend). Wait for the output directory to appear in Terminal. If macOS prompts for developer tools, install the Command Line Tools first.
 3. In T3, open **View → Use Custom Frontend…** and select the generated **`frontend/`** subfolder containing `index.html`. Review the source before enabling it.
 4. Optionally, double-click **自动同步.command** (automatic sync). The message `自动同步已启用` confirms that the first check succeeded.
@@ -69,6 +69,7 @@ These previews use the real sidebar components in a simulated T3 window. Project
 
 | Task | Where to start |
 | --- | --- |
+| Work board | Click 工作看板 above the thread list to search across projects and see pending requests, unread completions, running threads and threads handled today. Click a card to open the original thread and 返回看板 to return. Each project has a horizontal timeline. Each block contains the full title and a line showing the actual time span. Hover for timing or click to open the thread. Git changes load only when you select a single project. Refresh them on demand. The upper right controls filter projects and customize the layout. |
 | Switch projects | Click a Dock icon or a project name above conversations or files. With glass tiles, slide along the Dock to switch projects or hold and drag to reorder. Other styles let you drag immediately. Removing a project here archives it in T3. Restore it in project settings. |
 | Name a project icon | Right-click the icon and choose 命名图标. Use up to four letters, Chinese characters or digits. T3 stores one or two characters. Longer labels stay in this local T3 UI profile. Reset a local label to reveal the original icon. |
 | Use a project picture | Right-click a Dock icon or click a project name in the sidebar and choose 选择图片…. Drag the square to frame the image and zoom with the mouse wheel or slider. Only the cropped thumbnail is stored locally in T3 UI. Choose 恢复原图标 to switch back. |
@@ -111,6 +112,8 @@ Project shortcuts yield to text fields, editors, terminals and dialogs.
 - **Disable or uninstall.** If automatic sync is enabled, run 自动同步.command and enter `停用`. Restore the bundled frontend before removing the project folder.
 
 ## Runtime and permissions
+
+The board greets you using local time and the name or username of the signed-in T3 account. On desktop the fallback is the macOS account name read during sync. That fallback is stored only in the locally generated frontend. Keep that directory private.
 
 This repository provides the sidebar, icons and sync tools. Sync reads and validates assets from your installed T3 app, then writes the frontend locally. Automatic sync also verifies the application signature. Generated frontend files stay on your machine.
 

@@ -7,7 +7,7 @@ const groups = [
   ['review', '已完成', 'done'],
 ]
 
-function timestamp(thread, kind) {
+export function timestamp(thread, kind) {
   const run = thread.latestRun
   if (kind === 'running') return run?.startedAt || run?.requestedAt || thread.runtime?.startedAt
   if (kind === 'waiting') return thread.pendingUserInputAt || thread.updatedAt

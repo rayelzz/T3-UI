@@ -49,6 +49,7 @@ function attention(items) {
     )
   return {
     error,
+    threads: sorted,
     waiting: oldest,
     review,
     running,

@@ -223,6 +223,7 @@ export function branchApi({
     return feedback
   }
   return {
+    localStatus,
     changes,
     async init(ctx) {
       verify(ctx)

@@ -448,6 +448,7 @@ async function connect(modules) {
   }
   return {
     snapshot,
+    connected: (id) => reg.get(connection.statusAtom(id)) === 'live',
     watch,
     status,
     observeFile,
