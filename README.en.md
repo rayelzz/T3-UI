@@ -82,7 +82,7 @@ These previews use the real sidebar components in a simulated T3 window. Project
 
 ### Git changes
 
-Click the **branch name** to switch branches and right-click a branch or tag for more actions. Use the **Git icon in the file toolbar** to review changes. Right-click a changed file to open it, view a diff, stash or roll back. Rollback keeps a stash that you can restore via ⋯ → 仓库、工作树与储藏.
+Click the **branch name** to switch branches and right-click a branch or tag for more actions. Use the **Git icon in the file toolbar** to review changes. Click a file to compare just that file, side by side by default. Choose ⋯ → 查看全部改动 for the full repository diff. Right-click a changed file to open it, view a diff, stash or roll back. Rollback keeps a stash that you can restore via ⋯ → 仓库、工作树与储藏.
 
 - The default 变更列表 commits whole files, including unstaged edits. Untracked files start unchecked. Nested repositories appear separately. Choose ⋯ → 显示与排序 → 暂存区布局 to commit only staged content. Checkboxes in this layout update the Git index.
 - Enter a message and choose 提交 (commit) or 提交并推送 (commit and push). Pushing also sends earlier unpushed commits on the current branch. 修改上次提交 amends the latest commit.

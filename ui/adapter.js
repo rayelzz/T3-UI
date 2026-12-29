@@ -2,6 +2,7 @@ import { entryCreator } from './create-entry.js'
 import { terminalTask } from './terminal-task.js'
 import { branchApi } from './branch-api.js'
 import { fileActions } from './file-actions.js'
+import { flash } from './common.js'
 
 // 所有版本相关的匹配都放在这里。只调用 T3 自己已加载的模块，不创建第二条后端连接。
 const find = (values, test, name) => {
@@ -270,6 +271,7 @@ async function connect(modules) {
       update()
     }
     const release = [
+      tabs.subscribe(resetClosedDiffs),
       router.subscribe('onResolved', follow),
       router.subscribe('onBeforeNavigate', begin),
       reg.subscribe(projects.projectsAtom, follow),
@@ -364,34 +366,50 @@ async function connect(modules) {
   function panel(ctx) {
     return tabs.getState().byThreadKey[idOf(ctx)]
   }
-  function openDiff(ctx, path, signal) {
-    if (!currentContext(ctx)) return
-    changes.getState().selectGitRepository?.(ctx, null)
-    changes.getState().selectGitScope(ctx, 'unstaged')
-    tabs.getState().open(ctx, 'diff')
-    // 差异视图由 T3 异步装载。只定位同一会话中路径完全匹配的行。
-    const expire = performance.now() + 4000
-    function reveal() {
-      if (signal.aborted || !currentContext(ctx) || panel(ctx)?.activeSurfaceId !== 'diff') return
-      for (const node of document.querySelectorAll(
-        '[data-right-panel-surface-content] button[data-diff-file-key]'
-      )) {
-        if (!node.getClientRects().length) continue
-        const key = node.dataset.diffFileKey
-        let files
-        try {
-          files = JSON.parse(key.slice(0, key.lastIndexOf(':')))
-        } catch {
-          continue
-        }
-        if (!Array.isArray(files) || !files.includes(path)) continue
-        if (node.getAttribute('aria-expanded') === 'false') node.click()
-        node.scrollIntoView({ block: 'nearest' })
-        return
-      }
-      if (performance.now() < expire) setTimeout(reveal, 120)
+  // 沿用 T3 的会话级差异选择。Symbol 不会被序列化进原生偏好，下次启动仍用原来的视图。
+  const singleDiff = Symbol.for('t3-ui.single-diff')
+  const focused = new Map()
+  let revealId = 0
+  function resetClosedDiffs(next, previous) {
+    if (next.byThreadKey === previous.byThreadKey) return
+    for (const [key, ctx] of focused) {
+      const panel = next.byThreadKey[key]
+      if (panel === previous.byThreadKey[key] || panel?.surfaces.some((s) => s.kind === 'diff')) continue
+      focused.delete(key)
+      const state = changes.getState()
+      if (state.byThreadKey[key]?.[singleDiff]) state.selectGitScope(ctx, 'unstaged')
     }
-    setTimeout(reveal, 90)
+  }
+  function openDiff(ctx, file, repo) {
+    if (!currentContext(ctx)) return
+    const key = idOf(ctx)
+    const state = changes.getState()
+    if (state.gitRepositoryPathByThreadKey?.[key]) state.selectGitRepository(ctx, null)
+    if (!file || state.byThreadKey[key]?.kind !== 'unstaged') state.selectGitScope(ctx, 'unstaged')
+    if (!file) focused.delete(key)
+    else {
+      if (!modules.singleDiff) {
+        flash('此版本暂不支持单文件对比，已保留 T3 原生差异视图')
+      } else {
+        const target = {
+          id: ++revealId,
+          root: ctx.cwd,
+          cwd: repo?.cwd ?? ctx.cwd,
+          repositoryPath: repo?.relative,
+          file: {
+            sourceKind: 'working-tree',
+            path: file.path,
+            previousPath: file.previousPath ?? null,
+            ...(file.changeType ? { changeType: file.changeType } : {}),
+          },
+        }
+        focused.set(key, ctx)
+        changes.setState(({ byThreadKey }) => ({
+          byThreadKey: { ...byThreadKey, [key]: { kind: 'unstaged', [singleDiff]: target } },
+        }))
+      }
+    }
+    tabs.getState().open(ctx, 'diff')
   }
   const actions = fileActions({
     wincBundle: terminal && modules.wincBundle,

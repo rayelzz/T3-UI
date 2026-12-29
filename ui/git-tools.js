@@ -133,7 +133,7 @@ export function gitTools(api, current, refresh, reveal) {
         item('显示已暂存差异', async () =>
           output('已暂存 · ' + p, await g.call('staged', { paths }), signal)
         ),
-      file && !repo && !multi && item('显示差异', () => api.openDiff(ctx, file.path, signal)),
+      file && !multi && item('显示差异', () => api.openDiff(ctx, file, repo)),
       file &&
         item(
           multi ? '打开所选文件' : '打开文件',

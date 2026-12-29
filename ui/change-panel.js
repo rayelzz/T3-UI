@@ -63,19 +63,12 @@ export function changePanel(api, anchor, fileIcon, tools) {
   const [commit, push] = card.querySelectorAll('.rc-commit-buttons button')
   const cache = new Map()
   let tree = load('changeView', 'list') === 'tree'
-  let ctx, meta, state, life, request, diff, loading
+  let ctx, meta, state, life, request, loading
   const rows = changeList(
     list,
     fileIcon,
     controls,
-    (file, repo) => {
-      if (!api.currentContext(ctx)) return
-      diff?.abort()
-      diff = new AbortController()
-      if (!repo) api.openDiff(ctx, file.path, diff.signal)
-      else if (file.code !== 'D') api.open(ctx, repo.relative + '/' + file.path)
-      else flash('请在子仓库中查看已删除文件的差异')
-    },
+    (file, repo) => api.openDiff(ctx, file, repo),
     async (event, node, batch) => {
       const target = state,
         signal = life.signal
@@ -332,6 +325,7 @@ export function changePanel(api, anchor, fileIcon, tools) {
             true
           ),
         ]),
+        action('查看全部改动', () => api.openDiff(g.ctx)),
         action('分支与历史…', () => branch.click(), !branch.hidden),
         action('仓库、工作树与储藏…', more),
         '-',
@@ -572,7 +566,6 @@ export function changePanel(api, anchor, fileIcon, tools) {
   function clear() {
     if (state) state.skip = false
     request?.abort()
-    diff?.abort()
     life?.abort()
     state = ctx = meta = null
     loading = false
@@ -590,7 +583,6 @@ export function changePanel(api, anchor, fileIcon, tools) {
     if (same && sameSession && meta === value && !changed) return
     if (!same || !sameSession) {
       life?.abort()
-      diff?.abort()
       life = new AbortController()
     }
     ctx = next

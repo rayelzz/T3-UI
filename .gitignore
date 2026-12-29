@@ -10,6 +10,7 @@
 !/LICENSE
 !/THIRD-PARTY-NOTICES.md
 !/sync.py
+!/single_diff.py
 !/updates.py
 !/同步前端.command
 !/自动同步.command

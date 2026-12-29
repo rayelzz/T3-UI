@@ -17,13 +17,15 @@ import tempfile
 from pathlib import Path
 from xml.parsers.expat import ExpatError
 
+from single_diff import install_panel
+
 BASE = Path(__file__).resolve().parent
 DEST = BASE / "frontend"
 SOURCE = BASE / "ui"
 ROOT = "apps/server/dist/client"
 STAMP = "sidebar/build.json"
 STATUS = "sidebar/update.json"
-VERSION = "0.12.0"
+VERSION = "0.12.1"
 
 
 def application_path(bundle_id):
@@ -142,6 +144,7 @@ def generate(contents, stage):
     meta = dict(sidebar=VERSION, version=version, archive=header, entry=entry, modules=modules, files=count)
     index = stage / "index.html"
     html = index.read_text(encoding="utf-8")
+    html = install_panel(stage, html, modules)
     source = f'src="{entry}"'
     require(html.count(source) == 1, "T3 入口与清单不一致")
     target = stage / "sidebar" / "ui"
