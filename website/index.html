@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f6f1" />
+    <meta
+      name="description"
+      content="T3 UI 为 T3 Code 加入玻璃项目 Dock、会话列表、文件树、大纲与 Git 面板。使用原生自定义前端，无需额外服务。macOS 免费开源。"
+    />
+    <title>T3 UI · 边聊需求，边看代码</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('t3ui-site-theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day')
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
