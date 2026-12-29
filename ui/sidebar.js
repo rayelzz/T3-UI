@@ -2,7 +2,7 @@ import { connect } from './adapter.js'
 import { workspace } from './workspace.js'
 import { dock } from './dock.js'
 import { projectPicker } from './project-picker.js'
-import { element, svg, flash } from './common.js'
+import { load,save,element, svg, flash } from './common.js'
 
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 const selector = '[data-app-sidebar][data-slot="sidebar-container"]'
@@ -242,6 +242,7 @@ function attach(api, side, disable) {
           if (keys.length && !keys.includes(data.active.key)) scopeTo(data.active)
           if (lastProject) search(false)
           lastProject = data.active.key
+          save('recentProjects',[lastProject,...load('recentProjects',[]).filter(k=>k!==lastProject)].slice(0,12))
         }
         const t = data.current
         last.set(data.active.key, t.draftId ? { draftId: t.draftId } : { id: api.idOf(t) })

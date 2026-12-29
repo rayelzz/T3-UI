@@ -1,4 +1,6 @@
-import { element, esc, projectGlyph, svg } from './common.js'
+import { folderMenu } from './project-folders.js'
+import { report, action, popup } from './actions.js'
+import { load, save, element, esc, projectGlyph, svg } from './common.js'
 import { projectActions } from './project-actions.js'
 
 // 两个标题共用同一个菜单。项目和顺序取自 Dock，点击后也走同一条切换路径。
@@ -8,6 +10,7 @@ export function projectPicker(api, buttons, projects) {
   menu.setAttribute('role', 'menu')
   menu.setAttribute('aria-label', '切换项目')
   document.body.append(menu)
+  const life = new AbortController()
   let anchor, lastOptions, target
   function open(event) {
     event.preventDefault()
@@ -30,6 +33,18 @@ export function projectPicker(api, buttons, projects) {
         )
         .join('') +
       `</div><button type="button" role="menuitem" data-rc="add-project">${svg('folderPlus')}添加项目…</button>` +
+      '<button data-rc="recent-projects" role="menuitem">' +
+      svg('history') +
+      '最近项目' +
+      svg('right') +
+      '</button>' +
+      (target
+        ? '<button data-rc="folders" role="menuitem">' +
+          svg('folder') +
+          '项目目录' +
+          svg('right') +
+          '</button>'
+        : '') +
       projectActions(target)
     if (options !== lastOptions) menu.innerHTML = lastOptions = options
     for (const row of menu.querySelectorAll('[data-project]'))
@@ -56,7 +71,22 @@ export function projectPicker(api, buttons, projects) {
     menu.hidePopover()
     if (button.dataset.project) projects.select([button.dataset.project])
     else if (button.dataset.rc === 'add-project') api.add()
-    else projects.manage(target, button.dataset.rc)
+    else if (button.dataset.rc === 'folders') report(() => folderMenu(api, anchor, life.signal))
+    else if (button.dataset.rc === 'recent-projects') {
+      const recent = load('recentProjects', [])
+        .map((k) => projects.list().items.find((g) => g.key === k))
+        .filter(Boolean)
+      popup(
+        anchor,
+        [
+          ...recent.map((g) => action(g.label, () => projects.select([g.key]))),
+          '-',
+          action('清空最近记录', () => save('recentProjects', []), recent.length),
+        ],
+        life.signal,
+        '最近项目'
+      )
+    } else projects.manage(target, button.dataset.rc)
   }
   menu.onkeydown = (event) => {
     if (event.key === 'Escape') {
@@ -81,6 +111,7 @@ export function projectPicker(api, buttons, projects) {
   const close = () => menu.hidePopover()
   window.addEventListener('resize', close)
   return () => {
+    life.abort()
     window.removeEventListener('resize', close)
     menu.remove()
   }

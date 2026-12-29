@@ -1,3 +1,4 @@
+import { report } from './actions.js'
 import { element, esc, flash, load, save, svg } from './common.js'
 
 const groups = [
@@ -37,7 +38,7 @@ const canCreate = (name) =>
   name !== 'HEAD' &&
   name.split('/').every((part) => part && !part.startsWith('.') && !part.endsWith('.lock'))
 
-export function branchPicker(api, panel, showChanges, refresh) {
+export function branchPicker(api, panel, tools, showChanges, refresh) {
   const badge = panel.querySelector('.rc-branch')
   const label = badge.querySelector('span')
   const menu = element(
@@ -76,11 +77,11 @@ export function branchPicker(api, panel, showChanges, refresh) {
       .map((r, i) => refRow(r, start + i))
       .join('')
   }
-  function refRow(r, i) {
+  function refRow(r, i, prefix = '', depth = 0) {
     const used = !r.current && r.worktreePath
     const info = used ? '已在其他工作树使用 · ' + r.worktreePath : r.name
-    return `<button type="button" class="rc-ref-row" data-ref="${i}" aria-current="${!!r.current}" title="${esc(info)}" ${used ? 'disabled' : ''}>
-      ${svg('check')}<span>${esc(r.name)}</span>${used ? '<small>已占用</small>' : ''}</button>`
+    return `<div class="rc-ref-line" style="--depth:${depth}"><button type="button" class="rc-ref-row" data-ref="${i}" aria-current="${!!r.current}" title="${esc(info)}" ${used ? 'disabled' : ''}>
+      ${svg('check')}<span>${esc(r.name.slice(prefix.length))}</span>${used ? '<small>已占用</small>' : ''}</button><button type="button" aria-label="分支操作" data-ref-menu="${i}">${svg('more')}</button></div>`
   }
 
   function update(next, status, current) {
@@ -111,7 +112,8 @@ export function branchPicker(api, panel, showChanges, refresh) {
     const side = Math.max(below, above) < 315 && innerWidth - r.right > 320
     const down = below >= Math.min(410, menu.scrollHeight) || below >= above
     menu.style.maxHeight = Math.min(620, Math.max(130, side ? innerHeight - 16 : down ? below : above)) + 'px'
-    menu.style.left = Math.max(8, Math.min(side ? r.right + 5 : r.left, innerWidth - menu.offsetWidth - 8)) + 'px'
+    menu.style.left =
+      Math.max(8, Math.min(side ? r.right + 5 : r.left, innerWidth - menu.offsetWidth - 8)) + 'px'
     menu.style.top =
       Math.max(
         8,
@@ -132,17 +134,55 @@ export function branchPicker(api, panel, showChanges, refresh) {
     session?.anchor.setAttribute('aria-expanded', 'false')
     session = null
   }
+  function groupedRefs(s, refs, key, depth = 0, prefix = '') {
+    const groups = new Map()
+    for (const r of refs) {
+      const rest = r.name.slice(prefix.length)
+      const dir = rest.includes('/') ? rest.split('/')[0] + '/' : ''
+      if (!groups.has(dir)) groups.set(dir, [])
+      groups.get(dir).push(r)
+    }
+    let html = ''
+    for (const [dir, items] of groups) {
+      if (dir && items.length > 1 && depth < 6) {
+        const id = key + ':' + prefix + dir
+        const expanded = s.expanded.has(id) ? s.expanded.get(id) : items.some((r) => r.current)
+        html +=
+          '<button class="rc-ref-folder" data-ref-dir="' +
+          esc(id) +
+          '" aria-expanded="' +
+          expanded +
+          '" style="--depth:' +
+          depth +
+          '">' +
+          svg(expanded ? 'down' : 'right') +
+          svg('folder') +
+          '<span>' +
+          esc(dir.slice(0, -1)) +
+          '</span><small>' +
+          items.length +
+          '</small></button>'
+        if (expanded) html += groupedRefs(s, items, key, depth + 1, prefix + dir)
+      } else
+        for (const r of items) {
+          const index = s.options.push(r) - 1
+          html += refRow(r, index, prefix, depth)
+        }
+    }
+    return html
+  }
   function entries(s, key, name, rows, query) {
     const lower = query.toLowerCase()
     const matches = query ? rows.filter((r) => matchesName(r.name, lower)) : rows
     if (query && !matches.length) return ''
-    const open = !!query || folds[key]
+    const open = !!query || (folds[key] ?? key === 'recent')
     const title = `<button type="button" class="rc-ref-group" data-group="${key}" aria-expanded="${open}">${svg(open ? 'down' : 'right')}<span>${name}</span><small>${matches.length}</small></button>`
     if (!open) return title
     if (matches.length > 8) {
       const current = matches.findIndex((r) => r.current)
       if (current > 0) matches.unshift(...matches.splice(current, 1))
     }
+    if (!query && key !== 'recent' && matches.length <= 200) return title + groupedRefs(s, matches, key)
     const start = s.options.length
     for (const r of matches) s.options.push(r)
     if (matches.length <= 200) return title + matches.map((r, i) => refRow(r, start + i)).join('')
@@ -172,8 +212,16 @@ export function branchPicker(api, panel, showChanges, refresh) {
     if (s.refs) {
       const all = [...s.refs, ...(s.tags || [])]
       const exact = all.find((r) => r.name === q)
-      if (q && !exact && canCreate(q) && (s.tags || s.tagError)) html += row('create', 'plus', '新建分支 ' + q)
+      if (q && !exact && canCreate(q) && (s.tags || s.tagError))
+        html += row('create', 'plus', '新建分支 ' + q)
       if (!q && s.creating) html += hint('输入分支名后按回车，从当前提交新建并切换。')
+      const recent =
+        !q && s.refs.length > 8
+          ? load('recentRefs:' + s.ctx.folder, [])
+              .map((n) => s.refs.find((r) => r.name === n))
+              .filter((r) => r && !r.current)
+          : []
+      if (recent.length) html += entries(s, 'recent', '最近', recent, q)
       for (const [key, name] of groups) {
         if (key === 'tags' && !s.tags) {
           if (!q) html += hint(s.tagError || '正在读取标签…')
@@ -183,7 +231,7 @@ export function branchPicker(api, panel, showChanges, refresh) {
           s,
           key,
           name,
-          all.filter((r) => r.type === key),
+          all.filter((r) => r.type === key && !recent.includes(r)),
           q
         )
       }
@@ -207,7 +255,14 @@ export function branchPicker(api, panel, showChanges, refresh) {
       if (same) return
     }
     if (!api.currentContext(ctx)) return
-    const s = { ctx, anchor, branch: meta?.refName, life: new AbortController(), options: [] }
+    const s = {
+      ctx,
+      anchor,
+      branch: meta?.refName,
+      life: new AbortController(),
+      options: [],
+      expanded: new Map(),
+    }
     session = s
     anchor.setAttribute('aria-expanded', 'true')
     menu.showPopover({ source: anchor })
@@ -253,7 +308,11 @@ export function branchPicker(api, panel, showChanges, refresh) {
       .tags(s.ctx, signal, !s.branch)
       .then((data) => {
         if (s.request !== request) return
-        s.tags = data.tags.map((name) => ({ name, type: 'tags', current: !s.branch && data.points[0] === name }))
+        s.tags = data.tags.map((name) => ({
+          name,
+          type: 'tags',
+          current: !s.branch && data.points[0] === name,
+        }))
       })
       .catch((err) => {
         s.tagError = err.message
@@ -353,13 +412,38 @@ export function branchPicker(api, panel, showChanges, refresh) {
       if (session && session !== s) close()
     }
   }
+  function more(e, button) {
+    const r = session?.options[Number(button.dataset.refMenu ?? button.dataset.ref)]
+    if (!r || pending) return
+    e.preventDefault()
+    e.stopPropagation()
+    const rect = button.getBoundingClientRect()
+    const at = { target: badge, clientX: e.clientX || rect.left, clientY: e.clientY || rect.bottom }
+    close()
+    report(() => tools.refMenu(at, r))
+  }
+  list.oncontextmenu = (e) => {
+    const b = e.target.closest('[data-ref],[data-ref-menu]')
+    if (b) more(e, b)
+  }
   function choose(ref) {
     if (ref.current) return close()
-    if (!ref.worktreePath) act('switch', ref.type === 'tags' ? 'refs/tags/' + ref.name : ref.name)
+    if (!ref.worktreePath) {
+      const key = 'recentRefs:' + session.ctx.folder
+      save(key, [ref.name, ...load(key, []).filter((n) => n !== ref.name)].slice(0, 6))
+      close()
+      report(() => tools.switchRef(ref))
+    }
   }
   list.onclick = (event) => {
     const button = event.target.closest('button')
     if (!session || !button || pending) return
+    if (button.dataset.refDir) {
+      session.expanded.set(button.dataset.refDir, button.getAttribute('aria-expanded') !== 'true')
+      render()
+      return
+    }
+    if (button.dataset.refMenu !== undefined) return more(event, button)
     const { ref, group, action, commit } = button.dataset
     if (group) {
       if (input.value.trim()) return
@@ -401,7 +485,9 @@ export function branchPicker(api, panel, showChanges, refresh) {
     } else if (['ArrowDown', 'ArrowUp'].includes(event.key) && !search.hidden) {
       event.preventDefault()
       event.stopPropagation()
-      const buttons = [...list.querySelectorAll('button:not(:disabled):not([data-group])')]
+      const buttons = [
+        ...list.querySelectorAll('button:not(:disabled):not([data-group]):not([data-ref-menu])'),
+      ]
       if (!buttons.length) return
       const current = list.querySelector('.rc-keyboard')
       const step = event.key === 'ArrowDown' ? 1 : -1

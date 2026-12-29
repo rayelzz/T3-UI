@@ -224,6 +224,26 @@ export function branchApi({
   }
   return {
     changes,
+    async init(ctx) {
+      verify(ctx)
+      await call(ctx, git.init, { cwd: ctx.cwd }, '无法初始化 Git 仓库')
+      await refreshStatus(ctx)
+    },
+    ensureSaved: (ctx) => {
+      verify(ctx)
+      syncFiles(ctx)
+    },
+    async removeTree(ctx, path) {
+      verify(ctx)
+      if (!path || path === ctx.cwd) throw Error('不能移除当前工作树')
+      await call(
+        ctx,
+        git.removeWorktree,
+        { cwd: ctx.cwd, path, force: false },
+        '移除失败，工作树可能有未保存的修改'
+      )
+      await refreshStatus(ctx)
+    },
     commit,
     lastCommit: (ctx, signal) => gitExtra(run, ctx, 'last', signal),
     refs,

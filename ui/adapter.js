@@ -22,17 +22,34 @@ const store = (values, method) =>
 const signature = (v, ...parts) => typeof v === 'function' && parts.every((p) => String(v).includes(p))
 const idOf = (t) => `${t.environmentId}:${t.id ?? t.threadId}`
 const memberOf = (group, t) =>
-  group?.memberProjectRefs.some((ref) => ref.environmentId === t.environmentId && ref.projectId === t.projectId)
+  group?.memberProjectRefs.some(
+    (ref) => ref.environmentId === t.environmentId && ref.projectId === t.projectId
+  )
 
 function projectGroups(ui) {
   const legacy = ui.filter((v) =>
-    signature(v, 'physicalProjectKey', 'memberProjectRefs', 'groupScratchProjects', 'preferredEnvironmentId', 'new Map')
+    signature(
+      v,
+      'physicalProjectKey',
+      'memberProjectRefs',
+      'groupScratchProjects',
+      'preferredEnvironmentId',
+      'new Map'
+    )
   )
   if (legacy.length === 1) return legacy[0]
   // 6347 起底层分组不再单独导出，沿用 T3 侧栏的分组结果，保留跨环境成员和归档状态。
   const rows = find(
     ui,
-    (v) => signature(v, 'memberProjects', 'memberProjectRefs', 'groupScratchProjects', 'resolveEnvironmentLabel', 'projectKey'),
+    (v) =>
+      signature(
+        v,
+        'memberProjects',
+        'memberProjectRefs',
+        'groupScratchProjects',
+        'resolveEnvironmentLabel',
+        'projectKey'
+      ),
     '项目分组'
   )
   return (options) =>
@@ -40,7 +57,10 @@ function projectGroups(ui) {
       key: row.projectKey,
       label: row.displayName,
       representative: row,
-      members: row.memberProjects.map((project) => ({ physicalProjectKey: project.physicalProjectKey, project })),
+      members: row.memberProjects.map((project) => ({
+        physicalProjectKey: project.physicalProjectKey,
+        project,
+      })),
       memberProjectRefs: row.memberProjectRefs,
       pinned: row.pinned,
       archived: row.archived,
@@ -56,7 +76,8 @@ async function connect(modules) {
   const projects = find(ui, (v) => v?.projectsAtom && v.projectAtom, '项目列表')
   const threads = find(ui, (v) => v?.visibleThreadShellsAtom && v.threadShellAtom, '会话列表')
   const files = find(ui, (v) => v?.listEntries && v.searchEntries && v.readFile, '文件查询')
-  const icons = modules.icons && modules.icons !== modules.client ? Object.values(await import(modules.icons)) : ui
+  const icons =
+    modules.icons && modules.icons !== modules.client ? Object.values(await import(modules.icons)) : ui
   const resolveIcon = icons.find((v) => signature(v, 'file-tree-builtin-image', 'directory'))
   const terminal = ui.find(
     (v) => v?.open?.label === 'environment-data:terminal:open' && v.write && v.close && v.observe
@@ -68,7 +89,9 @@ async function connect(modules) {
   const review = ui.find((v) => v?.diffPreview && v.diffFilePatch)
   const filesystem = ui.find((v) => v?.getMetadata && v.scanFolders)
   const stacked = ui.find((v) => v?.runStackedAction && v?.stateAtom)
-  const thread = ui.find((v) => v?.updateMetadata?.label === 'environment-data:commands:thread:update-metadata')
+  const thread = ui.find(
+    (v) => v?.updateMetadata?.label === 'environment-data:commands:thread:update-metadata'
+  )
   const groupsFor = projectGroups(ui)
   const palette = find(
     ui,
@@ -84,7 +107,12 @@ async function connect(modules) {
   async function newThread(ctx, project, options) {
     const loaded = modules.newThread && Object.values(await import(modules.newThread))
     const create = loaded?.find((v) =>
-      signature(v, 'setLogicalProjectDraftThreadId', 'getDraftSessionByLogicalProjectKey', 'carrySourceDraftId')
+      signature(
+        v,
+        'setLogicalProjectDraftThreadId',
+        'getDraftSessionByLogicalProjectKey',
+        'carrySourceDraftId'
+      )
     )
     if (!create) throw Error('此版本没有可用的工作树会话入口')
     if (!currentContext(ctx)) throw Error('已切换会话，请重新选择工作树')
@@ -109,7 +137,9 @@ async function connect(modules) {
       return { ...s, id: s.threadId, draftId: params.draftId }
     }
     if (!params?.environmentId || !params.threadId) return null
-    return reg.get(threads.threadShellAtom({ environmentId: params.environmentId, threadId: params.threadId }))
+    return reg.get(
+      threads.threadShellAtom({ environmentId: params.environmentId, threadId: params.threadId })
+    )
   }
 
   function target() {
@@ -119,7 +149,9 @@ async function connect(modules) {
   function snapshot(current = target()) {
     const list = reg.get(projects.projectsAtom)
     const all = reg.get(threads.visibleThreadShellsAtom)
-    const groups = groupsFor({ projects: list, settings, groupScratchProjects: true }).filter((g) => !g.archived)
+    const groups = groupsFor({ projects: list, settings, groupScratchProjects: true }).filter(
+      (g) => !g.archived
+    )
     const active = current && groups.find((g) => memberOf(g, current))
     const project =
       current && list.find((p) => p.environmentId === current.environmentId && p.id === current.projectId)
@@ -218,7 +250,10 @@ async function connect(modules) {
       if (ctx) {
         prepare(ctx.folder, (signal) =>
           query(
-            files.listEntries({ environmentId: ctx.environmentId, input: { cwd: ctx.cwd, directoryPath: '' } }),
+            files.listEntries({
+              environmentId: ctx.environmentId,
+              input: { cwd: ctx.cwd, directoryPath: '' },
+            }),
             signal
           )
         )
@@ -250,7 +285,8 @@ async function connect(modules) {
 
   // 文件查询是有限请求，Git 状态则持续推送，不能等到它不再刷新。
   function read(ctx, op, input, signal) {
-    if (!currentContext(ctx) || signal.aborted) return Promise.reject(new DOMException('已切换', 'AbortError'))
+    if (!currentContext(ctx) || signal.aborted)
+      return Promise.reject(new DOMException('已切换', 'AbortError'))
     return query(op({ environmentId: ctx.environmentId, input: { cwd: ctx.cwd, ...input } }), signal)
   }
   function query(atom, signal) {
@@ -357,6 +393,41 @@ async function connect(modules) {
     }
     setTimeout(reveal, 90)
   }
+  const actions = fileActions({
+    wincBundle: terminal && modules.wincBundle,
+    rt,
+    ui,
+    signature,
+    reg,
+    execute,
+    query,
+    currentContext,
+    run,
+    tabs,
+    panel,
+    fileState,
+  })
+  async function command(ctx, op, input, signal) {
+    if (!op || !execute || signal.aborted || !currentContext(ctx)) throw Error('当前环境无法执行此操作')
+    const result = await execute(
+      reg,
+      op,
+      { environmentId: ctx.environmentId, input },
+      { reportFailure: false, reportDefect: false }
+    )
+    if (result._tag !== 'Success') throw Error('T3 操作失败，请检查连接和权限')
+    return result.value
+  }
+  async function textFile(ctx, path, signal, fresh = false) {
+    if (signal.aborted || !currentContext(ctx)) throw Error('会话已切换')
+    const { file, edits } = fileState(ctx, path)
+    const draft = () => edits && reg.get(edits)?.data
+    if (!fresh && draft()) return draft()
+    if (fresh) reg.refresh(file)
+    const data = await query(file, signal)
+    if (fresh && draft()) throw Error('文件有未保存的编辑，已停止替换')
+    return data
+  }
   return {
     snapshot,
     watch,
@@ -379,20 +450,70 @@ async function connect(modules) {
     add: () => palette({ open: 'add-project' }),
     updateProject,
     create: entryCreator(run),
-    fileActions: fileActions({
-      wincBundle: terminal && modules.wincBundle,
-      rt,
-      ui,
-      signature,
-      reg,
-      execute,
-      query,
-      currentContext,
-      run,
-      tabs,
-      panel,
-      fileState,
-    }),
+    fileActions: actions,
+    textFile,
+    compose(ctx, prompt) {
+      if (!currentContext(ctx)) return
+      const state = drafts.getState()
+      const target = { environmentId: ctx.environmentId, threadId: ctx.threadId }
+      if (state.getComposerDraft(target)?.prompt?.trim()) throw Error('输入框已有草稿，请先处理，未覆盖')
+      state.setPrompt(target, prompt)
+      if (state.getComposerDraft(target)?.prompt !== prompt) throw Error('当前 T3 不支持写入草稿')
+    },
+    run,
+    openFiles: (ctx) =>
+      (panel(ctx)?.surfaces || [])
+        .filter((t) => t.kind === 'file' && !t.attachment)
+        .map((t) => t.relativePath),
+    async writeText(ctx, path, original, contents, signal) {
+      const data = await textFile(ctx, path, signal, true)
+      if (data.truncated || data.readOnly || data.contents !== original)
+        throw Error('文件已变化或不可写：' + path)
+      await command(ctx, files.writeFile, { cwd: ctx.cwd, relativePath: path, contents }, signal)
+      reg.refresh(fileState(ctx, path).file)
+    },
+    async openTerminal(ctx, dir, signal, script) {
+      const { threadId, worktreePath } = ctx,
+        terminalId = 'sidebar-' + crypto.randomUUID()
+      const cwd = dir ? ctx.cwd.replace(/\/$/, '') + '/' + dir : ctx.cwd
+      const session = await command(
+        ctx,
+        terminal.open,
+        { cwd, worktreePath, threadId, terminalId, cols: 100, rows: 26 },
+        signal
+      )
+      if (
+        session.terminalId !== terminalId ||
+        session.threadId !== threadId ||
+        signal.aborted ||
+        !currentContext(ctx)
+      )
+        throw Error('终端或会话已变化')
+      tabs.getState().openTerminal(ctx, terminalId)
+      if (script) {
+        if (!session.pid || !session.supportsConditionalWrites) throw Error('终端不支持安全写入，请手动运行')
+        await command(
+          ctx,
+          terminal.write,
+          { threadId, terminalId, expectedPid: session.pid, data: script + '\r' },
+          signal
+        )
+      }
+    },
+    compareBranch(ctx, name) {
+      if (!currentContext(ctx)) return
+      changes.getState().selectGitRepository?.(ctx, null)
+      changes.getState().selectBranchBaseRef(ctx, name)
+      tabs.getState().open(ctx, 'diff')
+    },
+    async newWorktree(ctx, branch, worktreePath = null) {
+      const current = snapshot().current
+      return newThread(
+        ctx,
+        { environmentId: ctx.environmentId, projectId: current.projectId },
+        { envMode: 'worktree', branch, worktreePath, startFromOrigin: false }
+      )
+    },
     branches: branchApi({
       git,
       review,
@@ -416,11 +537,63 @@ async function connect(modules) {
       tabs.getState().open(ctx, 'diff')
     },
     list: (ctx, dir, signal) => read(ctx, files.listEntries, { directoryPath: dir }, signal),
-    paths: (ctx, query, signal) => read(ctx, files.searchEntries, { query, limit: 60 }, signal),
-    search: (ctx, query, signal) =>
-      read(ctx, contents, { query, limit: 80, caseSensitive: false, wholeWord: false, useRegex: false }, signal),
-    open: (ctx, path, line) => {
-      if (currentContext(ctx)) tabs.getState().openFile(ctx, path, line)
+    folderEntries: (ctx, cwd, directoryPath, signal) =>
+      read(ctx, files.listEntries, { cwd, directoryPath }, signal),
+    folderText: (ctx, cwd, relativePath, signal) => read(ctx, files.readFile, { cwd, relativePath }, signal),
+    connections: () => router.navigate({ to: '/settings/connections' }),
+    async trackedFolders(ctx, project, signal) {
+      if (!currentContext(ctx) || signal.aborted) throw new DOMException('已切换', 'AbortError')
+      if (!filesystem?.listFolders) return project.trackedFolders || []
+      const data = await query(
+        filesystem.listFolders({ environmentId: ctx.environmentId, input: { projectId: project.id } }),
+        signal
+      )
+      return data.folders
+    },
+    async scanFolders(ctx, workspaceRoot, signal) {
+      if (!currentContext(ctx) || signal.aborted) throw new DOMException('已切换', 'AbortError')
+      if (!filesystem?.scanFolders) throw Error('当前版本不支持发现目录')
+      return query(
+        filesystem.scanFolders({ environmentId: ctx.environmentId, input: { workspaceRoot } }),
+        signal
+      )
+    },
+    async trackFolder(ctx, projectId, path, remove, signal) {
+      if (!remove) {
+        if (!path.startsWith('/') || path.includes('\0') || path.split('/').includes('..'))
+          throw Error('请填写绝对目录路径')
+        const data = await query(
+          filesystem.getMetadata({ environmentId: ctx.environmentId, input: { paths: [path] } }),
+          signal
+        )
+        if (data.entries[0]?.kind !== 'directory') throw Error('目录不可用')
+      }
+      if (snapshot().project?.id !== projectId) throw Error('项目已切换')
+      const patch = remove
+        ? { untrackFolders: [path] }
+        : { trackFolders: [{ name: path.split('/').pop(), path }] }
+      await command(ctx, files.update, { projectId, ...patch }, signal)
+      await waitForProjects((list) =>
+        list.some(
+          (p) =>
+            p.environmentId === ctx.environmentId &&
+            p.id === projectId &&
+            !!p.trackedFolders?.some((f) => f.path === path) !== remove
+        )
+      )
+    },
+    ignored: (ctx, cwd, signal) => read(ctx, files.listIgnoredFiles, { cwd }, signal),
+    paths: (ctx, query, signal, cwd = ctx.cwd) =>
+      read(ctx, files.searchEntries, { cwd, query, limit: 100 }, signal),
+    search: (ctx, query, signal, options = {}) =>
+      read(
+        ctx,
+        contents,
+        { query, limit: 500, caseSensitive: false, wholeWord: false, useRegex: false, ...options },
+        signal
+      ),
+    open: (ctx, path, line, mode) => {
+      if (currentContext(ctx)) tabs.getState().openFile(ctx, path, line, mode)
     },
     selected: (ctx) => {
       const p = panel(ctx)

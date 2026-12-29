@@ -20,11 +20,15 @@ export function fileActions({
   const connections = rt.find((v) => v?.sessionStateValueAtom && v.preparedConnectionValueAtom)
   const environments = rt.find((v) => v?.presentationAtom && v.presentationsAtom)
   const host = rt.find((v) => v?.label?.[0] === 'web-host-environment-id')
-  const allowed = rt.find((v) => signature(v, '.permissions.includes(', '.scopes?.includes(', '.authenticated'))
+  const allowed = rt.find((v) =>
+    signature(v, '.permissions.includes(', '.scopes?.includes(', '.authenticated')
+  )
   const resolve = ui.find((v) => signature(v, 'hostEnvironmentId', 'remote-links', 'PrimaryConnectionTarget'))
   const remoteUrl = rt.find((v) => signature(v, 'gateway/ssh/', 'absolutePath', 'launchIde'))
   const shell = rt.find((v) => v?.openInEditor?.label === 'environment-data:shell:open-in-editor')
-  const editors = rt.find((v) => Array.isArray(v) && v[0]?.launchStyle && v.some((e) => e.id === 'file-manager'))
+  const editors = rt.find(
+    (v) => Array.isArray(v) && v[0]?.launchStyle && v.some((e) => e.id === 'file-manager')
+  )
   const assets = rt.find((v) => v?.createUrl && v.createUrls)
   const download = ui.find((v) => signature(v, '.download=', 'URL.createObjectURL', 'URL.revokeObjectURL'))
   const mention = rt.find((v) => signature(v, '](', './$'))
@@ -72,7 +76,12 @@ export function fileActions({
         return
       }
       const input = { cwd: absolute, editor, position: {}, ...(reveal ? { reveal: true } : {}) }
-      const result = await execute(reg, shell.openInEditor, { environmentId, input }, { reportFailure: false })
+      const result = await execute(
+        reg,
+        shell.openInEditor,
+        { environmentId, input },
+        { reportFailure: false }
+      )
       if (result._tag !== 'Success')
         throw Error(reveal ? '无法在文件管理器中显示' : '无法打开，请检查文件或应用是否可用')
     }
@@ -123,12 +132,40 @@ export function fileActions({
       }))
     let defaultOpen = manager && (() => open('file-manager'))
     if (preferWinc) {
-      defaultOpen = ids.includes('winc') ? () => open('winc') : () => openWinc(run, ctx, wincBundle, path, signal)
+      defaultOpen = ids.includes('winc')
+        ? () => open('winc')
+        : () => openWinc(run, ctx, wincBundle, path, signal)
       choices.unshift({ name: 'Winc（默认）', open: defaultOpen })
     }
     const write = can('filesystem:write') && terminalAccess && ['darwin', 'linux'].includes(platform)
     return {
+      absolute,
+      copyText,
+      terminalAccess,
+      hostLocal:
+        !!local &&
+        (entry.target?._tag === 'PrimaryConnectionTarget' || (host && reg.get(host) === environmentId)),
+      canWrite: can('filesystem:write'),
+      canGit: can('source-control:write'),
+      imageUrl:
+        assets &&
+        can('filesystem:read') &&
+        (async () => {
+          const resource = { _tag: 'draft-workspace-file', cwd, path, disposition: 'attachment' }
+          const data = await query(assets.createUrl({ environmentId, input: { resource } }), signal)
+          check()
+          return new URL(
+            data.relativeUrl,
+            reg.get(connections.preparedConnectionValueAtom(environmentId))?.value?.httpBaseUrl
+          ).href
+        }),
+      newWindow:
+        preferWinc &&
+        terminalAccess &&
+        wincBundle &&
+        (() => openWinc(run, ctx, wincBundle, path, signal, true)),
       open: defaultOpen,
+      openDefault: manager && (() => open('file-manager')),
       reveal: manager && config.shellRevealInFileManager && (() => open('file-manager', true)),
       revealLabel:
         config?.shellRevealInFileManagerKind === 'finder' || platform === 'darwin'
@@ -139,7 +176,8 @@ export function fileActions({
       copyPath: copy && (() => copyText(absolute)),
       copyMention: copy && mention && (() => copyText(mention(path))),
       addToChat: mention && addToChat,
-      mutate: write && ((action, name, identity) => mutation(ctx, path, folder, action, name, signal, identity)),
+      mutate:
+        write && ((action, name, identity) => mutation(ctx, path, folder, action, name, signal, identity)),
     }
   }
   return forEntry

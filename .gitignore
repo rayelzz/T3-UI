@@ -59,6 +59,12 @@
 !/assets/screenshots/top.png
 !/assets/screenshots/workspace.png
 !/assets/screenshots/tour.webp
+!/ui/actions.js
+!/ui/git-tools.js
+!/ui/git-operations.js
+!/ui/search.js
+!/ui/work-tools.js
+!/ui/project-folders.js
 
 # 官网只收录源码、依赖清单和授权素材。
 !/website/

@@ -16,9 +16,9 @@ T3 UI is an independent sidebar for [T3 Code](https://t3.codes/). It generates a
 
 ## Install
 
-You need macOS, a T3 Code build with a custom frontend option in the View menu, and a working `/usr/bin/python3`. The host build tested for this release is `0.1.17-nightly.20261217.6347`. Sidebar controls and script prompts are currently in Simplified Chinese.
+You need macOS, a T3 Code build with a custom frontend option in the View menu, and a working `/usr/bin/python3`. Local compatibility checks used frontend assets from `0.1.17-nightly.20261218.6399`. Sidebar controls and script prompts are currently in Simplified Chinese.
 
-1. Download [T3 UI v0.11.10](https://github.com/rayelzz/T3-UI/archive/refs/tags/v0.11.10.zip) and extract it to a folder you plan to keep.
+1. Download the source ZIP from the [latest T3 UI release](https://github.com/rayelzz/T3-UI/releases/latest) and extract it to a folder you plan to keep.
 2. Double-click **同步前端.command** (sync frontend). Wait for the output directory to appear in Terminal. If macOS prompts for developer tools, install the Command Line Tools first.
 3. In T3, open **View → Use Custom Frontend…** and select the generated **`frontend/`** subfolder containing `index.html`. Review the source before enabling it.
 4. Optionally, double-click **自动同步.command** (automatic sync). The message `自动同步已启用` confirms that the first check succeeded.
@@ -74,15 +74,21 @@ These previews use the real sidebar components in a simulated T3 window. Project
 | Customize the Dock | Open sidebar settings at the bottom. Choose the side, top, bottom or a spot above the chat composer. Styles include solid, plain, gradient and glass. Blue means running, amber means input required and green means ready for review. |
 | Switch threads from the Dock | Hover over a project and click a thread to open it. A blue spinner marks running threads. A green check marks completed threads you haven’t viewed yet. Opening one clears it from the popover. |
 | Find a conversation | Use the magnifier next to 会话 to search titles and messages in the current project. The adjacent button starts a conversation. |
-| Browse files | Use 文件 to open, search or create files. Ignored paths appear dimmed. Right-click to rename or move an item to Trash. The editor and chat share the available width. |
-| Navigate an outline | Open a source or Markdown file and click a symbol or heading under 大纲. Use row arrows to fold branches or the header control to fold the whole tree. |
+| Manage folders | Click the project name → 项目目录 to discover or attach folders, browse and search them, or open T3 connection settings. Removing an attached folder only stops tracking it. |
+| Browse files | Right-click a file, folder or empty area for contextual actions. Use ⌘ or Shift to select multiple items, or select two files to compare. Press F2 to rename, drag to move or ⌥-drag to copy. Existing files are preserved. Filter or sort from the toolbar’s ⋯ menu. |
+| Search and replace | Right-click a folder to scope a search. Use case, whole-word, regex and path filters. Expand replace and right-click a highlighted match to replace one occurrence. Preview changes by line, file, folder or across all results. |
+| Navigate an outline | Click a symbol or heading under 大纲. The outline remembers folds per file and can sit below the file tree, below the editor or to its right. |
 | Resize sections | Click a heading to collapse that section. Drag a divider to resize or double-click to restore the default proportions. |
 
 ### Git changes
 
-Click the **branch name** to switch branches. Use the **Git icon in the file toolbar** to review changes. List and tree views share selections. Each selection covers the whole file, including unstaged edits. Untracked files start unchecked. Nested repositories appear separately.
+Click the **branch name** to switch branches and right-click a branch or tag for more actions. Use the **Git icon in the file toolbar** to review changes. Right-click a changed file to open it, view a diff, stash or roll back. Rollback keeps a stash that you can restore via ⋯ → 仓库、工作树与储藏.
 
-Enter a message and choose 提交 (commit) or 提交并推送 (commit and push). Pushing also sends earlier unpushed commits on the current branch. 修改上次提交 amends the latest commit. Choosing 用 AI 写 or leaving the message blank asks for confirmation before T3 generates a message and commits directly.
+- The default 变更列表 commits whole files, including unstaged edits. Untracked files start unchecked. Nested repositories appear separately. Choose ⋯ → 显示与排序 → 暂存区布局 to commit only staged content. Checkboxes in this layout update the Git index.
+- Enter a message and choose 提交 (commit) or 提交并推送 (commit and push). Pushing also sends earlier unpushed commits on the current branch. 修改上次提交 amends the latest commit.
+- Choose 用 AI 写 → 在 T3 输入框起草请求 to draft a request in the current chat. Review and send it, then choose 从当前会话取回文案 to preview the reply and fill the commit box. The default layout also offers T3’s explicit generate-and-commit action. An empty message does not start a commit.
+
+Content search matches individual lines. Replacements use literal text. Replace All is disabled for incomplete results. Batch writes recheck each file, stop on conflicts and report how many files changed.
 
 ### Shortcuts
 

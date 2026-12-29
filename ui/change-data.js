@@ -55,8 +55,8 @@ export async function readChanges(ctx, meta, signal, services, includeNested) {
   const candidates = rows.filter((f) => !f.fingerprint || f.fingerprint.startsWith('160000:'))
   // 子仓库在父仓库的差异中是一条目录记录，不能随「全选」提交为 Git 链接。
   if (candidates.length && filesystem) {
-    for (let i = 0; i < candidates.length; i += 100) {
-      const batch = candidates.slice(i, i + 100).filter((f) => safe(f.path) && f.path.startsWith(prefix))
+    for (let i = 0; i < candidates.length; i += 64) {
+      const batch = candidates.slice(i, i + 64).filter((f) => safe(f.path) && f.path.startsWith(prefix))
       if (!batch.length) continue
       const paths = batch.map((f) => root + '/' + f.path)
       const { entries } = await query(

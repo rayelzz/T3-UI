@@ -1,4 +1,5 @@
-import { element, esc, svg } from './common.js'
+import { popup, option } from './actions.js'
+import { button, element, esc, svg, load, save } from './common.js'
 import { extractSymbols } from './symbols.js'
 import { outlineTree } from './outline-tree.js'
 
@@ -18,7 +19,7 @@ export function fileOutline(api, panel, fileIcon) {
     'rc-ui rc-outline',
     `
     <div class="rc-bar"><span class="rc-outline-file"></span>
-      <div class="rc-tools" hidden><button type="button" class="rc-icon" data-rc="outline-fold"></button></div>
+      <div class="rc-tools" hidden><button type="button" class="rc-icon" data-rc="outline-fold"></button></div>${button('place-outline', 'more', '大纲位置')}
     </div>
     <div class="rc-symbols" aria-label="文件大纲"></div>`
   )
@@ -27,6 +28,11 @@ export function fileOutline(api, panel, fileIcon) {
   const caption = section.querySelector('.rc-outline-file')
   const foldAll = section.querySelector('[data-rc=outline-fold]')
   const folds = new Map()
+  const saved = load('outlineFolds', [])
+  if (Array.isArray(saved))
+    for (const pair of saved.slice(-60)) {
+      if (Array.isArray(pair) && Array.isArray(pair[1])) folds.set(pair[0], new Set(pair[1]))
+    }
   const life = new AbortController()
   let current,
     path,
@@ -41,6 +47,69 @@ export function fileOutline(api, panel, fileIcon) {
     tree,
     expandAll
   let rows = []
+  const place = section.querySelector('[data-rc=place-outline]')
+  const dock = element('aside', 'rc-ui rc-docked-outline')
+  let position = load('outlinePosition', 'sidebar'),
+    host,
+    frame
+  function detach() {
+    if (!host) return
+    host.removeAttribute('data-rc-bookmarks')
+    host = null
+    section.append(list)
+    dock.remove()
+    section.removeAttribute('data-docked')
+  }
+  function positionOutline() {
+    frame = null
+    const target =
+      position !== 'sidebar' &&
+      visible &&
+      path &&
+      [...document.querySelectorAll('[data-right-panel-surface-content]')].find(
+        (n) => n.getClientRects().length
+      )
+    if (!target) {
+      detach()
+      return
+    }
+    if (host !== target) {
+      detach()
+      host = target
+      dock.append(list)
+      target.append(dock)
+    }
+    if (host.dataset.rcBookmarks !== position) host.dataset.rcBookmarks = position
+    section.dataset.docked = position
+  }
+  function schedulePosition() {
+    if (!frame && position !== 'sidebar') frame = requestAnimationFrame(positionOutline)
+  }
+  const watch = new MutationObserver(schedulePosition)
+  function setup() {
+    watch.disconnect()
+    if (position !== 'sidebar')
+      watch.observe(document.getElementById('root') || document.body, { childList: true, subtree: true })
+    positionOutline()
+  }
+  place.onclick = () =>
+    popup(
+      place,
+      [
+        ['sidebar', '文件树下方'],
+        ['bottom', '编辑区下方'],
+        ['right', '编辑区右侧'],
+      ].map(([k, label]) =>
+        option(label, k === position, () => {
+          position = k
+          save('outlinePosition', position)
+          setup()
+        })
+      ),
+      life.signal,
+      '大纲位置'
+    )
+  setup()
   // 每段占据真实高度，滚动时只装入视口附近的符号。远处的光标定位可以直接装入目标段。
   const batch = 48
   const blocks = new IntersectionObserver(
@@ -136,8 +205,13 @@ export function fileOutline(api, panel, fileIcon) {
   }
   function draw() {
     rows = tree.visible()
+    folds.delete(key)
     if (tree.closed.size) folds.set(key, tree.closed)
-    else folds.delete(key)
+    if (folds.size > 60) folds.delete(folds.keys().next().value)
+    save(
+      'outlineFolds',
+      Array.from(folds, ([file, set]) => [file, [...set].slice(0, 200)])
+    )
     expandAll = !rows.some((row) => row.branch && !tree.closed.has(row.branch))
     foldAll.parentElement.hidden = !tree.branches.size
     foldAll.title = expandAll ? '全部展开' : '全部折叠'
@@ -192,6 +266,7 @@ export function fileOutline(api, panel, fileIcon) {
     rows = []
   }
   function update(ctx, file) {
+    schedulePosition()
     current = ctx
     const next = ctx && file ? JSON.stringify([ctx.folder, file]) : ''
     if (next === key) return
@@ -208,6 +283,7 @@ export function fileOutline(api, panel, fileIcon) {
   }
   function show(open) {
     visible = open
+    schedulePosition()
     if (!open) release()
     else if (path) stop = api.observeFile(current, path, updateFile)
   }
@@ -248,6 +324,9 @@ export function fileOutline(api, panel, fileIcon) {
     update,
     show,
     destroy() {
+      watch.disconnect()
+      cancelAnimationFrame(frame)
+      detach()
       life.abort()
       release()
       section.remove()

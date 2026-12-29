@@ -1,5 +1,9 @@
 const outlineBox = 'M6 3h12M6 8h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM8.5 14.5h7'
 const icons = {
+  more: 'M4 12h.5m7.25 0h.5M20 12h.5M4 11.5v1m8-1v1m8-1v1',
+  filter: 'M3 5h18l-7 8v6l-4 2v-8z',
+  expand: 'M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6',
+  replace: 'M4 6h13l-3-3m3 3-3 3M20 18H7l3-3m-3 3 3 3',
   pull: 'M19 5 5 19m0-11v11h11',
   push: 'M5 19 19 5M8 5h11v11',
   refresh: 'M20 5v6h-6M4 19v-6h6M5 9a8 8 0 0 1 14-2l1 4M4 13l1 4a8 8 0 0 0 14-2',

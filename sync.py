@@ -23,7 +23,7 @@ SOURCE = BASE / "ui"
 ROOT = "apps/server/dist/client"
 STAMP = "sidebar/build.json"
 STATUS = "sidebar/update.json"
-VERSION = "0.11.10"
+VERSION = "0.12.0"
 
 
 def application_path(bundle_id):
