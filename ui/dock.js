@@ -3,6 +3,7 @@ import { cardContent, updateCardTimes } from './dock-card.js'
 import { dockMotion } from './dock-motion.js'
 import { dockSort } from './dock-sort.js'
 import { projectActions, projectDialog } from './project-actions.js'
+import { chooseProjectImage, projectImages } from './project-image.js'
 
 const kinds = ['error', 'waiting', 'review', 'running']
 const positions = { side: '侧边', bottom: '底部', top: '顶部', composer: '输入框' }
@@ -72,7 +73,6 @@ function dock(api, wrapper, footer, actions) {
   }
   const host = element('div', 'rc-ui rc-dock')
   const palette = new Map()
-  const mark = (g) => projectMark(g, pref, palette.get(g.key))
   const bar = element('nav', 'rc-rail')
   bar.setAttribute('aria-label', '项目 Dock')
   const motion = dockMotion(bar)
@@ -97,6 +97,8 @@ function dock(api, wrapper, footer, actions) {
   card.hidden = menu.hidden = bar.hidden = handle.hidden = true
   const life = new AbortController(),
     opt = { signal: life.signal }
+  const images = projectImages(life.signal, actions.changed)
+  const mark = (g) => ({ ...projectMark(g, pref, palette.get(g.key)), image: images.get(g.key) })
   let pos,
     composerWidth = innerWidth,
     items = [],
@@ -118,7 +120,8 @@ function dock(api, wrapper, footer, actions) {
   const fit = () => motion.fit(tiles, pos === 'composer' ? composerWidth : innerWidth - 40, pos === 'side')
   const find = (key) => items.find((g) => g.key === key)
   const projectFor = (el) => items[Number(el.dataset.index)]
-  const tileSignature = () => JSON.stringify(items.map((g) => [g.key, g.label, g.representative.projectIcon]))
+  const tileSignature = () =>
+    JSON.stringify(items.map((g) => [g.key, g.label, g.representative.projectIcon, images.get(g.key)]))
   function choose(el) {
     const g = projectFor(el)
     if (!g) return
@@ -370,12 +373,23 @@ function dock(api, wrapper, footer, actions) {
   gear.onclick = settings
   function manage(group, action) {
     hide()
-    if (!group || dialog?.open || !['name-icon', 'remove-project'].includes(action)) return
-    dialog = projectDialog(api, group, action, mark(group), pref.labels[group.key], (text) => {
+    if (!group || dialog?.open) return
+    const saveImage = (blob) => images.set(group.key, blob)
+    if (action === 'choose-image') {
+      dialog = chooseProjectImage(group, saveImage, life.signal)
+      return
+    }
+    if (action === 'restore-icon') {
+      saveImage(null).catch((error) => flash(error.message))
+      return
+    }
+    if (action !== 'name-icon' && action !== 'remove-project') return
+    dialog = projectDialog(api, group, action, mark(group), pref.labels[group.key], async (text) => {
       const labels = { ...pref.labels }
       if (text) labels[group.key] = text
       else delete labels[group.key]
       set('labels', labels)
+      if (images.get(group.key)) await saveImage(null)
     })
   }
   menu.onclick = (e) => {
@@ -386,8 +400,6 @@ function dock(api, wrapper, footer, actions) {
       set(setting, value)
       hide()
       settings()
-    } else if (rc === 'name-icon' || rc === 'remove-project') {
-      manage(find(menu.dataset.key), rc)
     } else if (rc === 'new') {
       const g = find(menu.dataset.key)
       hide()
@@ -401,7 +413,7 @@ function dock(api, wrapper, footer, actions) {
     } else if (rc === 'pause') {
       hide()
       actions.pause()
-    }
+    } else manage(find(menu.dataset.key), rc)
   }
   bar.oncontextmenu = (e) => {
     const el = e.target.closest('[data-index]')
@@ -412,7 +424,7 @@ function dock(api, wrapper, footer, actions) {
     clearTimeout(hideTimer)
     const g = projectFor(el)
     menu.dataset.key = g.key
-    menu.innerHTML = `<b>${esc(g.label)}</b><button data-rc="new">${svg('new')}新会话</button>${projectActions(g)}`
+    menu.innerHTML = `<b>${esc(g.label)}</b><button data-rc="new">${svg('new')}新会话</button>${projectActions(g, mark(g))}`
     menu.hidden = false
     place(menu, el)
   }

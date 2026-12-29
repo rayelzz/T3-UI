@@ -38,6 +38,7 @@
 !/ui/outline-tree.js
 !/ui/outline.js
 !/ui/project-actions.js
+!/ui/project-image.js
 !/ui/project-picker.js
 !/ui/sections.js
 !/ui/sidebar.css

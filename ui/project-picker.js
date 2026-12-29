@@ -45,7 +45,7 @@ export function projectPicker(api, buttons, projects) {
           svg('right') +
           '</button>'
         : '') +
-      projectActions(target)
+      projectActions(target, target && projects.mark(target))
     if (options !== lastOptions) menu.innerHTML = lastOptions = options
     for (const row of menu.querySelectorAll('[data-project]'))
       row.setAttribute('aria-checked', String(row.dataset.project === current))

@@ -71,6 +71,7 @@ These previews use the real sidebar components in a simulated T3 window. Project
 | --- | --- |
 | Switch projects | Click a Dock icon or a project name above conversations or files. With glass tiles, slide along the Dock to switch projects or hold and drag to reorder. Other styles let you drag immediately. Removing a project here archives it in T3. Restore it in project settings. |
 | Name a project icon | Right-click the icon and choose 命名图标. Use up to four letters, Chinese characters or digits. T3 stores one or two characters. Longer labels stay in this local T3 UI profile. Reset a local label to reveal the original icon. |
+| Use a project picture | Right-click a Dock icon or click a project name in the sidebar and choose 选择图片…. Drag the square to frame the image and zoom with the mouse wheel or slider. Only the cropped thumbnail is stored locally in T3 UI. Choose 恢复原图标 to switch back. |
 | Customize the Dock | Open sidebar settings at the bottom. Choose the side, top, bottom or a spot above the chat composer. Styles include solid, plain, gradient and glass. Blue means running, amber means input required and green means ready for review. |
 | Switch threads from the Dock | Hover over a project and click a thread to open it. A blue spinner marks running threads. A green check marks completed threads you haven’t viewed yet. Opening one clears it from the popover. |
 | Find a conversation | Use the magnifier next to 会话 to search titles and messages in the current project. The adjacent button starts a conversation. |

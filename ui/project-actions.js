@@ -1,9 +1,11 @@
 import { element, esc, flash, labelParts, projectGlyph, svg } from './common.js'
 
 // 两个项目标题和 Dock 右键菜单共用操作。始终以打开菜单时的项目为准。
-export function projectActions(group) {
+export function projectActions(group, mark) {
   if (!group || group.archived || group.representative.isScratch) return ''
   return `<hr><button type="button" role="menuitem" data-rc="name-icon">${svg('pencil')}命名图标…</button>
+    <button type="button" role="menuitem" data-rc="choose-image">${svg('image')}选择图片…</button>
+    ${mark.image ? `<button type="button" role="menuitem" data-rc="restore-icon">${svg('letters')}恢复原图标</button>` : ''}
     <hr><button type="button" role="menuitem" class="rc-danger" data-rc="remove-project">${svg('close')}移除项目</button>`
 }
 
@@ -75,7 +77,7 @@ export function projectDialog(api, group, action, mark, oldLabel, onSaved) {
       const local = length > 2
       if (!local && !(reset && oldLabel)) await api.updateProject(group, action, text)
       if (!dialog.isConnected) return
-      if (!removing && (local || oldLabel)) onSaved(local ? text : null)
+      if (!removing && (local || oldLabel || mark.image)) await onSaved(local ? text : null)
       dialog.close()
       if (removing) flash(`已将「${group.label}」归档，已保留会话和文件`)
     } catch (cause) {

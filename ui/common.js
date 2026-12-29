@@ -33,6 +33,9 @@ const icons = {
   right: 'm9.5 5 7 7-7 7',
   down: 'm6 9 6 6 6-6',
   plus: 'M5 12h14M12 5v14',
+  minus: 'M5 12h14',
+  image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM6 21l10-11 5 5M10 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0Z',
+  letters: 'M4 8V5h16v3M12 5v14m-4 0h8',
   files:
     'M7 16H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2M10 7h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm2 5h5m-5 4h3',
   search: 'M16.7 16.7 21 21M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Z',
@@ -104,7 +107,8 @@ function projectMark(group, pref, index) {
     (pref.look === 'plain' ? letters : pref.look === 'gradient' ? letters.toUpperCase() : short)
   return { color, label, index, glass: pref.look === 'glass' }
 }
-function projectGlyph({ color, label, index, glass }, tiny = false) {
+function projectGlyph({ color, label, index, glass, image }, tiny = false) {
+  if (image) return `<span class="rc-avatar"><img draggable="false" alt="" src="${esc(image)}"></span>`
   const parts = label.length > 2 ? labelParts(label) : null
   const long = parts?.length > 2
   const stack = long && (tiny || wideLabel(label))
